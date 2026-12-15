@@ -61,10 +61,15 @@
         <!-- Mode Switcher & Live Sync Controls -->
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           <!-- Data Source Status Pill -->
-          <div id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
-            <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="statusText">Initializing NOAA / NWS...</span>
+          <div id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/30">
+            <span id="statusDot" class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+            <span id="statusText">Syncing NOAA / NWS...</span>
           </div>
+
+          <!-- Skip Live Sync / Force Manual Button -->
+          <button id="btnSkipSync" type="button" title="Bypass live network sync and use Manual Override immediately" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-xs font-semibold transition active:scale-95">
+            Skip Sync / Manual
+          </button>
 
           <!-- Toggle Live vs Manual Override -->
           <div class="inline-flex rounded-xl bg-marine-950/80 p-1 border border-marine-700">
@@ -90,7 +95,7 @@
       <div class="mt-3 pt-2.5 border-t border-marine-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
         <div id="timestampDisplay">Last updated: Fetching live telemetry...</div>
         <div class="text-slate-400">
-          Sources: NWS Tampa Bay (27.467, -82.699) &bull; NOAA CO-OPS 8726281 (Cortez) &amp; 8726384 (Port Manatee)
+          Sources: NWS Tampa Bay (27.467, -82.699) &bull; NOAA CO-OPS 8726243 (Bradenton Beach), 8726520 (St. Pete Harmonic) &amp; 8726384 (Port Manatee)
         </div>
       </div>
     </div>
@@ -114,7 +119,7 @@
     </div>
 
     <!-- Live Metrics Strip -->
-    <section aria-label="Current Coastal Conditions" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <section aria-label="Current Coastal Conditions" class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
       <!-- Wind Card -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between">
         <div class="flex items-center justify-between">
@@ -131,6 +136,29 @@
           </span>
         </div>
         <p id="metricWindNote" class="mt-2 text-xs text-slate-500">Checking NWS hourly coastal wind...</p>
+      </div>
+
+      <!-- Gulf Surf & Clarity Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Surf &amp; Clarity</span>
+          <span id="surfBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Calm</span>
+        </div>
+        <div class="mt-2">
+          <div class="flex items-baseline gap-2">
+            <span id="metricWaveHeight" class="text-2xl sm:text-3xl font-extrabold text-slate-900">1.5 ft</span>
+            <span id="metricWavePeriod" class="text-xs font-medium text-slate-500">@ 6s</span>
+          </div>
+          <div class="mt-1 flex items-center gap-1.5">
+            <label for="quickClaritySelect" class="sr-only">Observed Water Clarity</label>
+            <select id="quickClaritySelect" title="Tap to override observed water clarity anytime" class="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-marine-800 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
+              <option value="Gin Clear / Green">Clarity: Gin Clear / Green</option>
+              <option value="Lightly Stained">Clarity: Lightly Stained</option>
+              <option value="Muddy / Churned">Clarity: Muddy / Churned</option>
+            </select>
+          </div>
+        </div>
+        <p id="metricSurfNote" class="mt-1.5 text-[11px] text-slate-500">Auto-estimated; tap dropdown to adjust</p>
       </div>
 
       <!-- Water Temperature Card -->
@@ -156,7 +184,7 @@
           <div id="metricTideStage" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">--</div>
           <div id="metricNextTide" class="text-xs font-semibold text-marine-700 mt-0.5">Next: --</div>
         </div>
-        <p id="metricTideNote" class="mt-2 text-xs text-slate-500">Cortez / Longboat Pass (8726281)</p>
+        <p id="metricTideNote" class="mt-2 text-xs text-slate-500">Bradenton Beach (8726243) + Harmonic</p>
       </div>
 
       <!-- Air Temp & Time Window Card -->
@@ -199,7 +227,7 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
         <!-- Wind Speed Slider -->
         <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
           <div class="flex justify-between text-xs font-bold text-slate-700 mb-1.5">
@@ -254,65 +282,75 @@
           </div>
         </div>
 
-        <!-- Time of Day Select -->
+        <!-- Wave Height Slider -->
         <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70">
-          <label for="inputTimeOfDay" class="block text-xs font-bold text-slate-700 mb-1.5">Time of Day</label>
-          <select id="inputTimeOfDay" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
-            <option value="Dawn / Morning" selected>Dawn / Morning</option>
-            <option value="Midday">Midday</option>
-            <option value="Afternoon">Afternoon (Sun-Warmed)</option>
-            <option value="Evening / Night">Evening / Night (Lights)</option>
-          </select>
+          <div class="flex justify-between text-xs font-bold text-slate-700 mb-1.5">
+            <label for="inputWaveHeight">Gulf Surf Height</label>
+            <span id="valWaveHeight" class="text-sky-700">1.5 ft</span>
+          </div>
+          <input id="inputWaveHeight" type="range" min="0.5" max="7.0" step="0.5" value="1.5" class="w-full accent-sky-600 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+            <span>0.5 ft</span>
+            <span>3.0 ft</span>
+            <span>7.0 ft</span>
+          </div>
+        </div>
+
+        <!-- Time of Day & Clarity Select -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70 space-y-2">
+          <div>
+            <label for="inputTimeOfDay" class="block text-xs font-bold text-slate-700 mb-1">Time of Day</label>
+            <select id="inputTimeOfDay" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="Dawn / Morning" selected>Dawn / Morning</option>
+              <option value="Midday">Midday</option>
+              <option value="Afternoon">Afternoon (Sun-Warmed)</option>
+              <option value="Evening / Night">Evening / Night (Lights)</option>
+            </select>
+          </div>
+          <div>
+            <label for="inputWaterClarity" class="block text-xs font-bold text-slate-700 mb-1">Observed Clarity</label>
+            <select id="inputWaterClarity" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="Gin Clear / Green" selected>Gin Clear / Green</option>
+              <option value="Lightly Stained">Lightly Stained</option>
+              <option value="Muddy / Churned">Muddy / Churned</option>
+            </select>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Top Recommendation Banner -->
-    <section aria-label="Top Tactical Recommendation" class="bg-gradient-to-br from-marine-900 via-marine-800 to-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-xl border border-marine-700/80">
-      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
-        <div class="space-y-3 flex-1">
+    <!-- Primary Top Recommendation Hero Card -->
+    <section aria-label="Primary Recommendation" class="bg-gradient-to-br from-marine-900 via-marine-800 to-marine-900 text-white rounded-2xl p-5 sm:p-6 shadow-md border border-marine-700/80">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-2 max-w-2xl">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-500 text-marine-950 text-xs font-extrabold uppercase tracking-wider shadow-sm">
-              #1 Recommended Play Right Now
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              Top Play Right Now
             </span>
-            <span id="topScorePill" class="px-2.5 py-1 rounded-lg bg-white/10 text-sky-200 text-xs font-bold border border-white/15">
-              Match Score: --%
+            <span id="topScorePill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-200 border border-sky-400/30">
+              Match Score: 92% (GO)
             </span>
           </div>
-
-          <h2 id="topSpotTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-            Evaluating Coastal Telemetry...
+          <h2 id="topSpotTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+            Cortez Beach / Gulf Surf
           </h2>
-
-          <p id="topSpotWhy" class="text-sm sm:text-base text-sky-100/90 leading-relaxed">
-            Analyzing real-time NWS winds, NOAA water temperature, and Longboat Pass tidal flow...
+          <p id="topSpotWhy" class="text-xs sm:text-sm text-sky-100/90 leading-relaxed">
+            Evaluating live coastal wind, Gulf surf height, water clarity, and Longboat Pass tide stage...
           </p>
-
-          <!-- Target Species Pills -->
-          <div class="pt-1">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300/80 block mb-1.5">Primary Target Species</span>
-            <div id="topSpeciesContainer" class="flex flex-wrap gap-1.5">
-              <!-- Populated by JS -->
-            </div>
-          </div>
+          <div id="topRegulatoryNote" class="hidden rounded-xl bg-amber-500/15 border border-amber-400/30 px-3 py-2 text-xs text-amber-200 font-medium"></div>
         </div>
 
-        <!-- Tactical Rig & Cadence Box -->
-        <div class="lg:w-96 bg-marine-950/75 rounded-xl p-4 border border-sky-400/25 space-y-2.5 shrink-0">
-          <div class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-sky-300">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-            <span>Primary Rig, Bait &amp; Cadence</span>
+        <div class="lg:w-96 bg-marine-950/70 rounded-xl p-4 border border-marine-700/80 space-y-2.5 shrink-0">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Primary Rig &amp; Presentation</div>
+          <div id="topPrimaryRig" class="text-xs sm:text-sm font-bold text-white leading-snug">--</div>
+          <div id="topSecondaryRigBox" class="hidden rounded-lg bg-sky-500/15 border border-sky-400/30 px-2.5 py-2 space-y-0.5">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-300">Secondary M-Rod Setup (Ugly Stik GX2 M)</div>
+            <div id="topSecondaryRig" class="text-xs font-semibold text-sky-100 leading-snug">--</div>
           </div>
-          <div id="topPrimaryRig" class="text-sm font-bold text-white">
-            --
-          </div>
-          <p id="topCadenceNotes" class="text-xs text-slate-300 leading-relaxed">
-            --
-          </p>
-          <div id="topRegulatoryNote" class="hidden pt-2 border-t border-marine-800 text-[11px] text-amber-300 font-medium">
-            --
+          <p id="topCadenceNotes" class="text-xs text-slate-300 leading-relaxed">--</p>
+          <div class="pt-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Target Species</div>
+            <div id="topSpeciesContainer" class="flex flex-wrap gap-1.5"></div>
           </div>
         </div>
       </div>
@@ -332,16 +370,27 @@
 
     <!-- Interactive NOAA CO-OPS 24h Tide Schedule & Quick Field Rules -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- Next 24h-36h Tide Table (7 cols) -->
-      <div class="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-3">
+      <!-- Next 24h-36h Tide Table & Continuous Harmonic Curve (7 cols) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
           <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Cortez / Longboat Pass Tide Schedule</h3>
-            <p class="text-xs text-slate-500">NOAA CO-OPS Station 8726281 (MLLW Datum &bull; Local Time)</p>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Bradenton Beach / Longboat Pass Tides</h3>
+            <p class="text-xs text-slate-500">NOAA 8726243 (Hi/Lo) + 8726520 Harmonic Curve (MLLW &bull; Local Time)</p>
           </div>
           <span id="tideSourceTag" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 w-fit">
-            NOAA Predictions
+            NOAA Dual Feed
           </span>
+        </div>
+
+        <!-- 24-Hour Continuous Harmonic Tide Curve SVG -->
+        <div class="bg-marine-950 rounded-xl p-3 border border-marine-800">
+          <div class="flex items-center justify-between text-[11px] text-sky-200/80 mb-1.5">
+            <span class="font-semibold">24-Hour Harmonic Tide Curve (St. Pete 8726520 Offset)</span>
+            <span id="harmonicOffsetNote" class="text-sky-300 font-mono text-[10px]">Hi: -2h27m | Lo: -3h32m</span>
+          </div>
+          <div id="tideCurveContainer" class="w-full h-36">
+            <!-- Populated dynamically with responsive SVG -->
+          </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -402,23 +451,31 @@
   <script>
     /**
      * Application State
-     * Stores live telemetry from NWS & NOAA CO-OPS alongside manual override values.
+     * Stores live telemetry from NWS, Open-Meteo & NOAA CO-OPS alongside manual override values.
      */
     const state = {
       mode: 'live', // 'live' | 'manual'
       liveFetched: false,
       lastUpdated: null,
+      activeAbortController: null,
       liveData: {
-        windSpeed: 10,
+        windSpeed: 9,
         windDir: 'NE',
         windDegrees: 45,
-        airTemp: 71,
+        airTemp: 68,
         shortForecast: 'Partly Sunny',
-        waterTemp: 68.5,
-        waterStation: 'Port Manatee (8726384)',
+        waterTemp: 68.0,
+        waterStation: 'Seasonal Baseline (Dec AMI)',
+        waveHeight: 1.5,
+        wavePeriod: 6,
+        waveSource: 'Baseline Estimate',
+        waterClarity: 'Gin Clear / Green',
+        clarityUserSet: false,
         tideStage: 'Incoming Flood',
-        nextTideText: 'High at 2:45 PM (+1.4 ft)',
+        nextTideText: 'Calculating pass tide...',
         tideList: [],
+        tideCurve: [],
+        tideSourceLabel: 'Calculated Curve',
         tideIsLive: false,
         dataWarning: null
       },
@@ -427,718 +484,774 @@
         windDir: 'NE',
         tideStage: 'Incoming Flood',
         waterTemp: 68.0,
+        waveHeight: 1.5,
+        waterClarity: 'Gin Clear / Green',
         timeOfDay: 'Dawn / Morning'
       }
     };
 
-    // Compass direction to rotation degrees (arrow points in direction wind blows FROM or TO; here arrow shows wind bearing)
     const DIR_TO_DEG = {
       N: 180, NE: 225, E: 270, SE: 315,
       S: 0, SW: 45, W: 90, NW: 135
     };
 
     /**
-     * Convert wind degrees (0-360) to 8-point cardinal string
+     * Fetch wrapper with strict AbortController timeout so requests never hang
+     */
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    /**
+     * Normalize 16-point compass strings (e.g., "NNE", "WSW") to 8-point cardinal/intercardinal
+     */
+    function normalizeCompass8(dirStr) {
+      if (!dirStr) return 'NE';
+      const clean = String(dirStr).toUpperCase().trim();
+      const map16 = {
+        N: 'N', NNE: 'NE', NE: 'NE', ENE: 'E',
+        E: 'E', ESE: 'SE', SE: 'SE', SSE: 'S',
+        S: 'S', SSW: 'SW', SW: 'SW', WSW: 'W',
+        W: 'W', WNW: 'NW', NW: 'NW', NNW: 'N'
+      };
+      return map16[clean] || 'NE';
+    }
+
+    /**
+     * Convert meteorological wind degrees (0-360) to 8-point compass direction
      */
     function degToCardinal(deg) {
-      if (typeof deg !== 'number' || isNaN(deg)) return 'NE';
+      if (deg === null || deg === undefined || isNaN(deg)) return 'NE';
       const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-      const idx = Math.round(((deg % 360) / 45)) % 8;
+      const idx = Math.round((((Number(deg) % 360) + 360) % 360) / 45) % 8;
       return dirs[idx];
     }
 
     /**
-     * Detect current Time of Day bucket based on local browser clock
+     * Format Date object to NOAA YYYYMMDD string
+     */
+    function formatNoaaDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}${m}${day}`;
+    }
+
+    /**
+     * Determine current local time-of-day fishing window bucket
      */
     function getCurrentTimeBucket() {
       const hr = new Date().getHours();
-      if (hr >= 5 && hr < 11) return 'Dawn / Morning';
-      if (hr >= 11 && hr < 14) return 'Midday';
+      if (hr >= 5 && hr < 10) return 'Dawn / Morning';
+      if (hr >= 10 && hr < 14) return 'Midday';
       if (hr >= 14 && hr < 18) return 'Afternoon';
       return 'Evening / Night';
     }
 
     /**
-     * Format a Date object for NOAA API (yyyyMMdd)
+     * Apply Bradenton Beach / Longboat Pass harmonic offsets to St. Petersburg (8726520) 6-minute curve
+     * High tide offset: -147 min (-2h27m), Low tide offset: -212 min (-3h32m), Amplitude: ~0.92x
      */
-    function formatNoaaDate(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      return `${y}${m}${d}`;
+    function buildHarmonicFromStPete(predictions) {
+      const raw = predictions.map(p => ({
+        time: new Date(p.t.replace(' ', 'T')),
+        height: parseFloat(p.v)
+      })).filter(p => !isNaN(p.height));
+
+      if (raw.length < 3) return { hilo: [], curve: [] };
+
+      const hilo = [];
+      for (let i = 1; i < raw.length - 1; i++) {
+        const prev = raw[i - 1].height;
+        const curr = raw[i].height;
+        const next = raw[i + 1].height;
+        if (curr >= prev && curr > next) {
+          hilo.push({
+            time: new Date(raw[i].time.getTime() - 147 * 60 * 1000),
+            type: 'H',
+            height: Number((curr * 0.92).toFixed(2))
+          });
+        } else if (curr <= prev && curr < next) {
+          hilo.push({
+            time: new Date(raw[i].time.getTime() - 212 * 60 * 1000),
+            type: 'L',
+            height: Number((curr * 0.92).toFixed(2))
+          });
+        }
+      }
+
+      // Shift continuous 6-min curve by average harmonic offset (-180 min) and 0.92x scaling
+      const curve = raw.map(pt => ({
+        time: new Date(pt.time.getTime() - 180 * 60 * 1000),
+        height: Number((pt.height * 0.92).toFixed(2))
+      }));
+
+      return { hilo, curve };
     }
 
     /**
-     * Generate realistic fallback tide schedule for Cortez / Longboat Pass (8726281)
-     * in case offline or API rate-limited.
+     * Generate fallback sinusoidal tide schedule when offline
      */
     function generateFallbackTides() {
       const now = new Date();
-      const base = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-      const events = [
-        { offsetHrs: 5.5, type: 'L', v: '-0.42' },
-        { offsetHrs: 12.2, type: 'H', v: '1.38' },
-        { offsetHrs: 17.8, type: 'L', v: '0.35' },
-        { offsetHrs: 23.6, type: 'H', v: '2.15' },
-        { offsetHrs: 30.1, type: 'L', v: '-0.51' },
-        { offsetHrs: 36.8, type: 'H', v: '1.44' }
-      ];
-      return events.map(ev => {
-        const dt = new Date(base.getTime() + ev.offsetHrs * 3600 * 1000);
-        return {
-          time: dt,
-          type: ev.type,
-          height: parseFloat(ev.v)
-        };
+      const baseMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+      const events = [];
+      // Semi-diurnal ~6h12m intervals
+      const cycleHours = [-5.5, 0.7, 6.9, 13.1, 19.3, 25.5, 31.7, 37.9, 44.1];
+      cycleHours.forEach((hOffset, idx) => {
+        const isHigh = idx % 2 === 1;
+        events.push({
+          time: new Date(baseMidnight.getTime() + hOffset * 3600 * 1000),
+          type: isHigh ? 'H' : 'L',
+          height: isHigh ? 1.85 : -0.25
+        });
       });
+      return events;
     }
 
     /**
-     * Compute current Tide Stage (Incoming Flood, High Slack, Outgoing Ebb, Low Slack)
-     * and Next Tide string from an array of hilo predictions.
+     * Analyze high/low tide inflection points to classify current pass flow stage
      */
-    function analyzeTides(predictions) {
-      const now = new Date();
-      if (!predictions || predictions.length < 2) {
-        return {
-          stage: 'Incoming Flood',
-          nextText: 'Check local tide chart',
-          upcoming: []
-        };
+    function analyzeTides(tideList) {
+      if (!Array.isArray(tideList) || tideList.length === 0) {
+        return { stage: 'Incoming Flood', nextText: 'Next: High Tide', upcoming: [] };
       }
 
-      // Sort chronologically
-      const sorted = [...predictions].sort((a, b) => a.time - b.time);
+      const sorted = [...tideList].sort((a, b) => a.time - b.time);
+      const now = new Date();
 
-      // Find surrounding events
       let prevEv = null;
       let nextEv = null;
       for (let i = 0; i < sorted.length; i++) {
         if (sorted[i].time <= now) {
           prevEv = sorted[i];
-        } else if (!nextEv && sorted[i].time > now) {
+        } else if (!nextEv) {
           nextEv = sorted[i];
         }
       }
 
       let stage = 'Incoming Flood';
-      let nextText = 'Updating...';
-
-      if (nextEv) {
-        const minsToNext = Math.round((nextEv.time - now) / 60000);
-        const minsFromPrev = prevEv ? Math.round((now - prevEv.time) / 60000) : 180;
-        const timeStr = nextEv.time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-        const label = nextEv.type === 'H' ? 'High' : 'Low';
-        nextText = `${label} at ${timeStr} (${nextEv.height >= 0 ? '+' : ''}${nextEv.height.toFixed(1)} ft)`;
-
-        // Within 45 minutes of High or Low = Slack
-        if (minsToNext <= 45) {
-          stage = nextEv.type === 'H' ? 'High Slack' : 'Low Slack';
-        } else if (prevEv && minsFromPrev <= 45) {
+      if (prevEv && nextEv) {
+        const minsFromPrev = (now - prevEv.time) / 60000;
+        const minsToNext = (nextEv.time - now) / 60000;
+        if (minsFromPrev <= 45) {
           stage = prevEv.type === 'H' ? 'High Slack' : 'Low Slack';
+        } else if (minsToNext <= 45) {
+          stage = nextEv.type === 'H' ? 'High Slack' : 'Low Slack';
         } else {
           stage = nextEv.type === 'H' ? 'Incoming Flood' : 'Outgoing Ebb';
         }
+      } else if (nextEv) {
+        stage = nextEv.type === 'H' ? 'Incoming Flood' : 'Outgoing Ebb';
       }
 
-      // Filter upcoming 6 events starting from 2 hours ago
-      const cutoff = new Date(now.getTime() - 2 * 3600 * 1000);
-      const upcoming = sorted.filter(e => e.time >= cutoff).slice(0, 6);
+      const nextText = nextEv
+        ? `Next: ${nextEv.type === 'H' ? 'High' : 'Low'} @ ${nextEv.time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} (${nextEv.height >= 0 ? '+' : ''}${nextEv.height.toFixed(1)} ft)`
+        : 'Tide schedule updating';
+
+      const windowStart = new Date(now.getTime() - 4 * 3600 * 1000);
+      const upcoming = sorted.filter(ev => ev.time >= windowStart).slice(0, 6);
 
       return { stage, nextText, upcoming };
     }
 
     /**
-     * Fetch live telemetry from NWS API and NOAA CO-OPS APIs
+     * Estimate water clarity from live wave height, wind direction, and tide stage
+     * unless the user has manually pinned an observed clarity value.
+     */
+    function estimateClarityFromTelemetry(waveHeight, windDir, windSpeed, tideStage) {
+      const isOnshore = ['W', 'NW', 'SW'].includes(windDir);
+      if (waveHeight >= 3.2 || (isOnshore && windSpeed >= 18)) {
+        return 'Muddy / Churned';
+      }
+      if (waveHeight >= 2.0 || tideStage === 'Outgoing Ebb' || (isOnshore && windSpeed >= 13)) {
+        return 'Lightly Stained';
+      }
+      return 'Gin Clear / Green';
+    }
+
+    /**
+     * Seed baseline defaults immediately so the UI renders in <50ms with zero hang
+     */
+    function initializeBaselineDefaults() {
+      const fallback = generateFallbackTides();
+      state.liveData.tideList = fallback;
+      const tideSummary = analyzeTides(fallback);
+      state.liveData.tideStage = tideSummary.stage;
+      state.liveData.nextTideText = tideSummary.nextText;
+      state.liveData.waterClarity = estimateClarityFromTelemetry(
+        state.liveData.waveHeight,
+        state.liveData.windDir,
+        state.liveData.windSpeed,
+        state.liveData.tideStage
+      );
+
+      state.manualData.windSpeed = state.liveData.windSpeed;
+      state.manualData.windDir = state.liveData.windDir;
+      state.manualData.tideStage = state.liveData.tideStage;
+      state.manualData.waterTemp = state.liveData.waterTemp;
+      state.manualData.waveHeight = state.liveData.waveHeight;
+      state.manualData.waterClarity = state.liveData.waterClarity;
+      state.manualData.timeOfDay = getCurrentTimeBucket();
+
+      syncManualInputsFromState();
+      renderDashboard();
+    }
+
+    /**
+     * Fetch live telemetry from NWS, Open-Meteo (CORS-safe fallback), and NOAA CO-OPS
+     * with strict 5-second timeouts so it never hangs.
      */
     async function fetchLiveConditions() {
       const refreshIcon = document.getElementById('refreshIcon');
-      refreshIcon.classList.add('animate-spin');
-      updateStatusBadge('loading', 'Syncing NWS & NOAA...');
+      if (refreshIcon) refreshIcon.classList.add('animate-spin');
+      updateStatusBadge('loading', 'Syncing NOAA / NWS...');
 
-      let warnings = [];
+      const warnings = [];
+      let weatherOk = false;
+      let waterOk = false;
+      let tideOk = false;
 
-      // 1. Fetch NWS Point & Hourly Forecast for 115 7th St S, Bradenton Beach (27.467, -82.699)
       try {
-        const pointRes = await fetch('https://api.weather.gov/points/27.467,-82.699', {
-          headers: { 'Accept': 'application/geo+json' }
-        });
-        if (!pointRes.ok) throw new Error(`NWS Points HTTP ${pointRes.status}`);
-        const pointJson = await pointRes.json();
-        const hourlyUrl = pointJson.properties.forecastHourly;
-
-        const hourlyRes = await fetch(hourlyUrl, {
-          headers: { 'Accept': 'application/geo+json' }
-        });
-        if (!hourlyRes.ok) throw new Error(`NWS Hourly HTTP ${hourlyRes.status}`);
-        const hourlyJson = await hourlyRes.json();
-        const currentPeriod = hourlyJson.properties.periods[0];
-
-        if (currentPeriod) {
-          // Parse windSpeed e.g. "12 mph" or "10 to 15 mph"
-          const speedMatches = String(currentPeriod.windSpeed).match(/\d+/g);
-          let parsedSpeed = 10;
-          if (speedMatches && speedMatches.length > 0) {
-            parsedSpeed = speedMatches.length > 1
-              ? Math.round((parseInt(speedMatches[0], 10) + parseInt(speedMatches[1], 10)) / 2)
-              : parseInt(speedMatches[0], 10);
-          }
-          const dirStr = (currentPeriod.windDirection || 'NE').toUpperCase();
-          // Normalize 16-point compass (e.g. NNE -> NE) to 8-point
-          const normalizedDir = normalizeCompass8(dirStr);
-
-          state.liveData.windSpeed = parsedSpeed;
-          state.liveData.windDir = normalizedDir;
-          state.liveData.windDegrees = DIR_TO_DEG[normalizedDir] ?? 45;
-          state.liveData.airTemp = currentPeriod.temperature ?? 71;
-          state.liveData.shortForecast = currentPeriod.shortForecast || 'Partly Cloudy';
-        }
-      } catch (err) {
-        console.warn('NWS fetch fallback triggered:', err);
-        warnings.push('NWS live feed unreachable (using seasonal baseline)');
-      }
-
-      // 2. Fetch NOAA CO-OPS Water Temperature (Try Port Manatee 8726384 first, then St. Petersburg 8726520)
-      let waterFound = false;
-      const waterStations = [
-        { id: '8726384', name: 'Port Manatee (8726384)' },
-        { id: '8726520', name: 'St. Petersburg (8726520)' }
-      ];
-
-      for (const st of waterStations) {
-        if (waterFound) break;
+        // 1. Weather (Wind & Air Temp): Direct NWS Tampa Bay Gridpoint (TBW 67,79) -> Open-Meteo Fallback
         try {
-          const url = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=latest&station=${st.id}&product=water_temperature&units=english&time_zone=lst_ldt&format=json`;
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          const data = await res.json();
-          if (data && data.data && data.data.length > 0 && data.data[0].v) {
-            const tempVal = parseFloat(data.data[0].v);
-            if (!isNaN(tempVal)) {
-              state.liveData.waterTemp = tempVal;
-              state.liveData.waterStation = `${st.name} • ${data.data[0].t}`;
-              waterFound = true;
+          const nwsRes = await fetchWithTimeout(
+            'https://api.weather.gov/gridpoints/TBW/67,79/forecast/hourly',
+            { headers: { 'Accept': 'application/geo+json' } },
+            5000
+          );
+          if (nwsRes.ok) {
+            const nwsJson = await nwsRes.json();
+            const period = nwsJson?.properties?.periods?.[0];
+            if (period) {
+              const matches = String(period.windSpeed).match(/\d+/g);
+              let spd = 9;
+              if (matches && matches.length > 0) {
+                spd = matches.length > 1
+                  ? Math.round((parseInt(matches[0], 10) + parseInt(matches[1], 10)) / 2)
+                  : parseInt(matches[0], 10);
+              }
+              const normDir = normalizeCompass8(period.windDirection);
+              state.liveData.windSpeed = spd;
+              state.liveData.windDir = normDir;
+              state.liveData.windDegrees = DIR_TO_DEG[normDir] ?? 45;
+              state.liveData.airTemp = period.temperature ?? 68;
+              state.liveData.shortForecast = period.shortForecast || 'Partly Sunny';
+              weatherOk = true;
             }
           }
         } catch (err) {
-          console.warn(`NOAA water temp failed for ${st.id}:`, err);
+          console.warn('NWS gridpoint timeout/error, trying Open-Meteo:', err);
         }
-      }
-      if (!waterFound) {
-        warnings.push('NOAA buoy water temp offline (using 68.5°F baseline)');
-      }
 
-      // 3. Fetch NOAA CO-OPS Tides for Cortez / Longboat Pass (Station 8726281)
-      try {
+        if (!weatherOk) {
+          try {
+            const omRes = await fetchWithTimeout(
+              'https://api.open-meteo.com/v1/forecast?latitude=27.467&longitude=-82.699&current=temperature_2m,wind_speed_10m,wind_direction_10m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph',
+              {},
+              5000
+            );
+            if (omRes.ok) {
+              const omJson = await omRes.json();
+              const cur = omJson?.current;
+              if (cur) {
+                const card = degToCardinal(cur.wind_direction_10m);
+                state.liveData.windSpeed = Math.round(cur.wind_speed_10m ?? 9);
+                state.liveData.windDir = card;
+                state.liveData.windDegrees = DIR_TO_DEG[card] ?? 45;
+                state.liveData.airTemp = Math.round(cur.temperature_2m ?? 68);
+                state.liveData.shortForecast = 'Coastal Live (Open-Meteo)';
+                weatherOk = true;
+              }
+            }
+          } catch (omErr) {
+            console.warn('Open-Meteo weather fallback failed:', omErr);
+          }
+        }
+
+        if (!weatherOk) {
+          warnings.push('Live wind/air offline (using 9 mph NE baseline)');
+        }
+
+        // 2. Water Temperature & Gulf Wave Action: NOAA CO-OPS 8726384 -> 8726520 + Open-Meteo Marine
+        const waterStations = [
+          { id: '8726384', name: 'Port Manatee (8726384)' },
+          { id: '8726520', name: 'St. Petersburg (8726520)' }
+        ];
+
+        for (const st of waterStations) {
+          if (waterOk) break;
+          try {
+            const wUrl = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?date=latest&station=${st.id}&product=water_temperature&units=english&time_zone=lst_ldt&format=json`;
+            const wRes = await fetchWithTimeout(wUrl, {}, 5000);
+            if (!wRes.ok) continue;
+            const wJson = await wRes.json();
+            if (!wJson.error && Array.isArray(wJson.data) && wJson.data.length > 0 && wJson.data[0].v) {
+              const val = parseFloat(wJson.data[0].v);
+              if (!isNaN(val)) {
+                state.liveData.waterTemp = val;
+                state.liveData.waterStation = `${st.name} • ${wJson.data[0].t}`;
+                waterOk = true;
+              }
+            }
+          } catch (wErr) {
+            console.warn(`NOAA water temp failed for ${st.id}:`, wErr);
+          }
+        }
+
+        // Always query Open-Meteo Marine for live Gulf wave height & swell period (plus SST fallback)
+        try {
+          const marRes = await fetchWithTimeout(
+            'https://marine-api.open-meteo.com/v1/marine?latitude=27.47&longitude=-82.72&current=sea_surface_temperature,wave_height,wave_period&temperature_unit=fahrenheit&length_unit=inch',
+            {},
+            5000
+          );
+          if (marRes.ok) {
+            const marJson = await marRes.json();
+            const curMar = marJson?.current;
+            if (curMar) {
+              if (!waterOk && curMar.sea_surface_temperature !== null && curMar.sea_surface_temperature !== undefined && !isNaN(curMar.sea_surface_temperature)) {
+                state.liveData.waterTemp = Number(Number(curMar.sea_surface_temperature).toFixed(1));
+                state.liveData.waterStation = 'Gulf Offshore SST (Open-Meteo Marine)';
+                waterOk = true;
+              }
+              if (curMar.wave_height !== null && curMar.wave_height !== undefined && !isNaN(curMar.wave_height)) {
+                // Open-Meteo returns wave_height in inches when length_unit=inch -> convert to feet
+                const ft = Number((Number(curMar.wave_height) / 12).toFixed(1));
+                state.liveData.waveHeight = Math.max(0.3, ft);
+                state.liveData.wavePeriod = Math.round(Number(curMar.wave_period) || 6);
+                state.liveData.waveSource = 'Open-Meteo Gulf Surf';
+              }
+            }
+          }
+        } catch (marErr) {
+          console.warn('Open-Meteo Marine fetch skipped:', marErr);
+        }
+
+        if (!waterOk) {
+          warnings.push('Buoy water temp offline (using 68.0°F baseline)');
+        }
+
+        // 3. Tides: Primary 8726243 (Bradenton Beach Hi/Lo) + Secondary 8726520 (St. Pete 6-min Harmonic)
         const today = new Date();
         const yesterday = new Date(today.getTime() - 24 * 3600 * 1000);
         const tomorrow = new Date(today.getTime() + 48 * 3600 * 1000);
         const beginDate = formatNoaaDate(yesterday);
         const endDate = formatNoaaDate(tomorrow);
 
-        const tideUrl = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?begin_date=${beginDate}&end_date=${endDate}&station=8726281&product=predictions&datum=MLLW&time_zone=lst_ldt&interval=hilo&units=english&format=json`;
-        const tideRes = await fetch(tideUrl);
-        if (!tideRes.ok) throw new Error(`NOAA Tides HTTP ${tideRes.status}`);
-        const tideJson = await tideRes.json();
+        let primaryHilo = null;
+        let harmonicData = { hilo: [], curve: [] };
 
-        if (tideJson && tideJson.predictions && tideJson.predictions.length > 0) {
-          const parsedPredictions = tideJson.predictions.map(p => ({
-            time: new Date(p.t.replace(' ', 'T')),
-            type: p.type, // 'H' or 'L'
-            height: parseFloat(p.v)
-          }));
-          state.liveData.tideList = parsedPredictions;
+        try {
+          const primaryUrl = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?begin_date=${beginDate}&end_date=${endDate}&station=8726243&product=predictions&datum=MLLW&time_zone=lst_ldt&interval=hilo&units=english&format=json`;
+          const pRes = await fetchWithTimeout(primaryUrl, {}, 5000);
+          if (pRes.ok) {
+            const pJson = await pRes.json();
+            if (!pJson.error && Array.isArray(pJson.predictions) && pJson.predictions.length > 0) {
+              primaryHilo = pJson.predictions.map(p => ({
+                time: new Date(p.t.replace(' ', 'T')),
+                type: p.type,
+                height: parseFloat(p.v)
+              }));
+            }
+          }
+        } catch (tErr1) {
+          console.warn('NOAA 8726243 Hi/Lo fetch skipped:', tErr1);
+        }
+
+        try {
+          const stPeteUrl = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?begin_date=${beginDate}&end_date=${endDate}&station=8726520&product=predictions&datum=MLLW&time_zone=lst_ldt&interval=6&units=english&format=json`;
+          const sRes = await fetchWithTimeout(stPeteUrl, {}, 5000);
+          if (sRes.ok) {
+            const sJson = await sRes.json();
+            if (!sJson.error && Array.isArray(sJson.predictions) && sJson.predictions.length > 0) {
+              harmonicData = buildHarmonicFromStPete(sJson.predictions);
+            }
+          }
+        } catch (tErr2) {
+          console.warn('NOAA 8726520 6-min harmonic fetch skipped:', tErr2);
+        }
+
+        if (primaryHilo && primaryHilo.length > 0) {
+          state.liveData.tideList = primaryHilo;
+          state.liveData.tideCurve = harmonicData.curve;
           state.liveData.tideIsLive = true;
-          const tideSummary = analyzeTides(parsedPredictions);
+          state.liveData.tideSourceLabel = harmonicData.curve.length > 0
+            ? 'Live 8726243 + 8726520 Curve'
+            : 'Live NOAA 8726243 (Hi/Lo)';
+          const tideSummary = analyzeTides(primaryHilo);
           state.liveData.tideStage = tideSummary.stage;
           state.liveData.nextTideText = tideSummary.nextText;
-        } else {
-          throw new Error('Empty NOAA tide predictions');
+          tideOk = true;
+        } else if (harmonicData.hilo && harmonicData.hilo.length > 0) {
+          state.liveData.tideList = harmonicData.hilo;
+          state.liveData.tideCurve = harmonicData.curve;
+          state.liveData.tideIsLive = true;
+          state.liveData.tideSourceLabel = 'Live 8726520 Harmonic Offset';
+          const tideSummary = analyzeTides(harmonicData.hilo);
+          state.liveData.tideStage = tideSummary.stage;
+          state.liveData.nextTideText = tideSummary.nextText;
+          tideOk = true;
         }
-      } catch (err) {
-        console.warn('NOAA tide fetch fallback triggered:', err);
-        const fallback = generateFallbackTides();
-        state.liveData.tideList = fallback;
-        state.liveData.tideIsLive = false;
-        const tideSummary = analyzeTides(fallback);
-        state.liveData.tideStage = tideSummary.stage;
-        state.liveData.nextTideText = tideSummary.nextText;
-        warnings.push('NOAA tide API offline (showing simulated Cortez tide curve)');
+
+        if (!tideOk) {
+          warnings.push('Live NOAA tides offline (using simulated curve)');
+        }
+
+        // Update auto-estimated clarity unless the user explicitly overrode it
+        if (!state.liveData.clarityUserSet) {
+          state.liveData.waterClarity = estimateClarityFromTelemetry(
+            state.liveData.waveHeight,
+            state.liveData.windDir,
+            state.liveData.windSpeed,
+            state.liveData.tideStage
+          );
+        }
+
+        // Sync manual sliders on first successful sync
+        if (!state.liveFetched) {
+          state.manualData.windSpeed = state.liveData.windSpeed;
+          state.manualData.windDir = state.liveData.windDir;
+          state.manualData.tideStage = state.liveData.tideStage;
+          state.manualData.waterTemp = state.liveData.waterTemp;
+          state.manualData.waveHeight = state.liveData.waveHeight;
+          state.manualData.waterClarity = state.liveData.waterClarity;
+          state.manualData.timeOfDay = getCurrentTimeBucket();
+          syncManualInputsFromState();
+        }
+      } catch (outerErr) {
+        console.warn('Unexpected live sync error:', outerErr);
+      } finally {
+        state.liveFetched = true;
+        state.lastUpdated = new Date();
+        state.liveData.dataWarning = warnings.length > 0 ? warnings.join(' • ') : null;
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+        renderDashboard();
       }
-
-      // Sync manual sliders to live values initially so switching is seamless
-      if (!state.liveFetched) {
-        state.manualData.windSpeed = state.liveData.windSpeed;
-        state.manualData.windDir = state.liveData.windDir;
-        state.manualData.tideStage = state.liveData.tideStage;
-        state.manualData.waterTemp = state.liveData.waterTemp;
-        state.manualData.timeOfDay = getCurrentTimeBucket();
-        syncManualInputsFromState();
-      }
-
-      state.liveFetched = true;
-      state.lastUpdated = new Date();
-      state.liveData.dataWarning = warnings.length > 0 ? warnings.join(' • ') : null;
-
-      refreshIcon.classList.remove('animate-spin');
-      renderDashboard();
     }
 
     /**
-     * Normalize 16-point wind direction (e.g. NNW, ENE) to 8-point (N, NE, E, SE, S, SW, W, NW)
-     */
-    function normalizeCompass8(dir) {
-      const map = {
-        N: 'N', NNE: 'NE', NE: 'NE', ENE: 'E',
-        E: 'E', ESE: 'SE', SE: 'SE', SSE: 'S',
-        S: 'S', SSW: 'SW', SW: 'SW', WSW: 'W',
-        W: 'W', WNW: 'NW', NW: 'NW', NNW: 'N'
-      };
-      return map[dir] || 'NE';
-    }
-
-    /**
-     * Core Go / No-Go Decision Engine
-     * Evaluates Cortez Beach, Longboat Pass, and Bay Dock / Piers based on exact AMI tactical rules.
+     * Tactical Scoring Engine
+     * Evaluates Cortez Beach / Gulf Surf, Longboat Pass, and Bay Dock / Piers
+     * based on wind speed/direction, wave action, water clarity, tide stage, water temp, and time of day.
      */
     function evaluateLocations(cond) {
-      const { windSpeed, windDir, tideStage, waterTemp, timeOfDay } = cond;
-      const isOffshore = ['E', 'NE', 'SE'].includes(windDir);
+      const { windSpeed, windDir, tideStage, waterTemp, waveHeight, waterClarity, timeOfDay } = cond;
       const isOnshore = ['W', 'NW', 'SW'].includes(windDir);
-      const isNWorW = ['W', 'NW'].includes(windDir);
-      const isMovingTide = ['Incoming Flood', 'Outgoing Ebb'].includes(tideStage);
+      const isOffshore = ['E', 'NE', 'SE'].includes(windDir);
+      const isMovingTide = tideStage === 'Incoming Flood' || tideStage === 'Outgoing Ebb';
       const isEvening = timeOfDay === 'Evening / Night';
+      const isMorning = timeOfDay === 'Dawn / Morning';
       const isAfternoon = timeOfDay === 'Afternoon';
 
-      // Estimated shallow bay temperature (typically ~1.5°F cooler in winter snaps, warmer on sunny afternoons)
-      const bayTemp = Number((waterTemp - (isAfternoon ? 0.5 : 1.8)).toFixed(1));
+      // 1. Cortez Beach / Gulf Surf
+      let beachScore = 76;
+      const beachReasons = [];
+      if (waveHeight >= 3.2) {
+        beachScore -= 42;
+        beachReasons.push(`Heavy ${waveHeight.toFixed(1)} ft Gulf surf creates strong rip currents & washes out the inner trough.`);
+      } else if (waveHeight >= 2.2) {
+        beachScore -= 18;
+        beachReasons.push(`Moderate ${waveHeight.toFixed(1)} ft surf chop makes light Goofy Jig presentation harder.`);
+      } else if (waveHeight <= 1.5 && isOffshore) {
+        beachScore += 16;
+        beachReasons.push(`Flat ${waveHeight.toFixed(1)} ft surf & ${windDir} (${windSpeed} mph) offshore breeze groom the inner trough.`);
+      } else if (windSpeed <= 11) {
+        beachScore += 10;
+        beachReasons.push(`Light ${windSpeed} mph winds and ${waveHeight.toFixed(1)} ft waves keep the trough fishable.`);
+      }
 
-      // ---------------------------------------------------------
-      // 1. CORTEZ BEACH / GULF SURF
-      // Rules:
-      // - GO when winds < 12-15 mph (or E/NE offshore), surf < 2 ft, water temp >= 66°F
-      // - NO-GO when W/NW winds >= 15 mph or water < 64°F
-      // ---------------------------------------------------------
-      let cortezScore = 75;
-      let cortezReasons = [];
+      if (isOnshore && windSpeed >= 15 && waveHeight < 3.2) {
+        beachScore -= 24;
+        beachReasons.push(`Onshore ${windDir} (${windSpeed} mph) wind builds surf chop.`);
+      }
 
-      if (waterTemp < 64) {
-        cortezScore -= 45;
-        cortezReasons.push(`Gulf water (${waterTemp}°F) is below the 64°F surf threshold`);
-      } else if (waterTemp >= 66) {
-        cortezScore += 12;
-        cortezReasons.push(`Gulf water (${waterTemp}°F) keeps pompano & whiting active in the trough`);
+      if (waterClarity === 'Muddy / Churned') {
+        beachScore -= 25;
+        beachReasons.push(`Muddy/churned surf blinds sight-feeding pompano—switch to scented sand fleas/Fishbites.`);
+      } else if (waterClarity === 'Gin Clear / Green') {
+        beachScore += 10;
+        beachReasons.push(`Gin-clear green trough water is prime for sight-casting Goofy Jigs.`);
       } else {
-        cortezReasons.push(`Borderline surf water temp (${waterTemp}°F)`);
+        beachReasons.push(`Lightly stained water favors bright pink/chartreuse jigs tipped with shrimp.`);
       }
 
-      if (isNWorW && windSpeed >= 15) {
-        cortezScore -= 55;
-        cortezReasons.push(`Strong onshore ${windDir} wind (${windSpeed} mph) churns surf & creates rip currents`);
-      } else if (isOnshore && windSpeed >= 12) {
-        cortezScore -= 28;
-        cortezReasons.push(`Moderate onshore ${windDir} breeze (${windSpeed} mph) adds choppy surf`);
-      } else if (isOffshore && windSpeed <= 16) {
-        cortezScore += 18;
-        cortezReasons.push(`Offshore ${windDir} wind (${windSpeed} mph) grooms flat, clean surf troughs`);
-      } else if (windSpeed < 12) {
-        cortezScore += 14;
-        cortezReasons.push(`Light winds (${windSpeed} mph) allow easy trough sight-casting`);
+      if (waterTemp >= 66.5) {
+        beachScore += 6;
+      } else if (waterTemp < 64.0) {
+        beachScore -= 16;
+        beachReasons.push(`Cool ${waterTemp.toFixed(1)}°F Gulf water pushes bait deeper toward passes.`);
+      }
+
+      if (isMovingTide) beachScore += 5;
+      if (isMorning) beachScore += 4;
+      beachScore = Math.max(12, Math.min(98, beachScore));
+
+      // 2. Longboat Pass (Bridge Pilings, Groins & Shadow Lines)
+      let passScore = 74;
+      const passReasons = [];
+      if (isMovingTide) {
+        passScore += 20;
+        passReasons.push(`${tideStage} drives shrimp & baitfish past bridge pilings & rock groins.`);
       } else {
-        cortezScore -= 15;
-        cortezReasons.push(`Breezy ${windSpeed} mph crosswind requires heavier pyramid/sputnik lead`);
+        passScore -= 28;
+        passReasons.push(`${tideStage} reduces current sweep; snook scatter & bottom snags increase.`);
       }
 
-      if (tideStage === 'Incoming Flood') {
-        cortezScore += 8;
-        cortezReasons.push('Incoming tide pushes sand fleas & baitfish into the inner bar');
-      } else if (isEvening) {
-        cortezScore -= 12;
-        cortezReasons.push('Daylight trough visibility is best for pompano jigs');
-      }
-
-      cortezScore = Math.max(5, Math.min(98, Math.round(cortezScore)));
-      const cortezStatus = (isNWorW && windSpeed >= 15) || waterTemp < 64 || cortezScore < 45
-        ? 'NO-GO'
-        : cortezScore >= 70 ? 'GO' : 'CAUTION';
-
-      const cortezRig = isOffshore || windSpeed < 10
-        ? '3/8–1/2 oz Goofy Jig (pink/chartreuse) + teaser, or 3″ Z-Man MinnowZ'
-        : 'Double-drop Pompano Rig (2 oz pyramid sinker) + Fishbites Sand Flea / live shrimp';
-      const cortezCadence = 'Walk the Cortez Beach shoreline casting into the clean inner trough; hop Goofy Jigs briskly off bottom or soak Fishbites on the inner bar edge.';
-
-      // ---------------------------------------------------------
-      // 2. LONGBOAT PASS (BRIDGE & GROINS)
-      // Rules:
-      // - GO when tide is moving (Incoming Flood or Outgoing Ebb), winds < 18-20 mph (non-NW against outgoing), water >= 65°F
-      // - NO-GO on dead slack tide or strong NW wind against outgoing tide
-      // ---------------------------------------------------------
-      let passScore = 72;
-      let passReasons = [];
-
-      if (!isMovingTide) {
-        passScore -= 42;
-        passReasons.push(`${tideStage} kills current speed—snook scatter and bottom snags increase`);
-      } else {
-        passScore += 18;
-        passReasons.push(`Active ${tideStage} creates prime current seams along bridge pilings & fenders`);
-      }
-
-      if (windDir === 'NW' && windSpeed >= 15 && tideStage === 'Outgoing Ebb') {
-        passScore -= 45;
-        passReasons.push(`Hazardous steep chop: ${windSpeed} mph NW wind opposing Outgoing Ebb`);
+      if (waveHeight >= 3.5 && tideStage === 'Outgoing Ebb') {
+        passScore -= 26;
+        passReasons.push(`${waveHeight.toFixed(1)} ft Gulf swell colliding with outgoing ebb creates steep pass rollers.`);
+      } else if (windDir === 'NW' && tideStage === 'Outgoing Ebb' && windSpeed >= 15) {
+        passScore -= 24;
+        passReasons.push(`Strong NW wind opposing outgoing ebb builds choppy pass swells.`);
       } else if (windSpeed >= 20) {
-        passScore -= 30;
-        passReasons.push(`High ${windSpeed} mph ${windDir} winds hamper jig control in the pass`);
-      } else if (windSpeed < 15) {
-        passScore += 10;
-        passReasons.push(`Manageable ${windSpeed} mph ${windDir} breeze allows clean 45° up-current casts`);
+        passScore -= 16;
+        passReasons.push(`Gusty ${windSpeed} mph winds make heavy jig presentation harder.`);
+      } else {
+        passScore += 6;
       }
 
-      if (waterTemp < 63) {
-        passScore -= 30;
-        passReasons.push(`Cold pass water (${waterTemp}°F) pushes snook into deep residential canals`);
-      } else if (waterTemp >= 65) {
-        passScore += 8;
-        passReasons.push(`Pass water (${waterTemp}°F) holds snook, redfish, sheepshead & flounder`);
+      if (waterClarity === 'Gin Clear / Green') {
+        passScore += 6;
+        passReasons.push(`Clear water lets snook & sheepshead track jigs cleanly—drop to 30 lb fluoro.`);
+      } else if (waterClarity === 'Muddy / Churned') {
+        passScore -= 12;
+        passReasons.push(`Turbid pass water favors live shrimp/crabs or dark/chartreuse Flair Hawks over subtle plastics.`);
       }
 
-      if (isEvening && isMovingTide && waterTemp >= 64) {
+      if (isEvening && isMovingTide && waterTemp >= 64.5) {
         passScore += 12;
-        passReasons.push('Prime evening bridge shadow-line ambush window');
+        passReasons.push(`Prime evening bridge shadow-line window for catch-and-release snook & redfish.`);
+      }
+      if (waterTemp < 63.0) {
+        passScore -= 16;
+        passReasons.push(`Sub-63°F water shifts snook into warmer dead-end bay canals.`);
+      }
+      passScore = Math.max(15, Math.min(98, passScore));
+
+      // 3. 70' Bay Rental Dock / Bridge St. Pier / Skyway
+      let dockScore = 82;
+      const dockReasons = [];
+      if (waveHeight >= 2.5 || windSpeed >= 15 || isOnshore) {
+        dockScore += 14;
+        dockReasons.push(`Sheltered bay structure blocks ${waveHeight.toFixed(1)} ft Gulf surf & ${windDir} ${windSpeed} mph wind.`);
+      } else {
+        dockReasons.push(`Reliable calm-water structure option minutes from 7th St S.`);
       }
 
-      passScore = Math.max(8, Math.min(99, Math.round(passScore)));
-      const passStatus = (!isMovingTide && passScore < 50) || (windDir === 'NW' && windSpeed >= 15 && tideStage === 'Outgoing Ebb') || passScore < 45
-        ? 'NO-GO'
-        : passScore >= 70 ? 'GO' : 'CAUTION';
+      if (waterClarity === 'Muddy / Churned') {
+        dockScore += 8;
+        dockReasons.push(`Bay pilings stay calmer & cleaner than open Gulf surf; live shrimp excels.`);
+      } else if (waterClarity === 'Gin Clear / Green') {
+        dockReasons.push(`Clear bay water makes sheepshead leader-shy—use 15–20 lb fluorocarbon.`);
+      }
+
+      if (waterTemp <= 67.5) {
+        dockScore += 8;
+        dockReasons.push(`${waterTemp.toFixed(1)}°F water stacks sheepshead, black drum & snapper tight on pilings.`);
+      }
+      if (!isMovingTide) {
+        dockScore += 6;
+        dockReasons.push(`Vertical piling drops still produce during ${tideStage}.`);
+      }
+      if (isAfternoon) {
+        dockScore += 5;
+        dockReasons.push(`Afternoon sun warms dark bay mud/grass edges 2–4°F for trout & redfish.`);
+      }
+      dockScore = Math.max(45, Math.min(97, dockScore));
+
+      // Dynamic Rig & Lure Color Tuning based on Water Clarity
+      const beachRig = waterClarity === 'Muddy / Churned'
+        ? 'Double-Drop Pompano Rig + Fresh Sand Fleas / Orange Fishbites (Skip bare jigs in muddy surf)'
+        : waterClarity === 'Lightly Stained'
+          ? '3/8–1/2 oz Chartreuse/Pink Goofy Jig tipped with small piece of shrimp or Fishbites'
+          : '3/8 oz White/Pink Goofy Jig (un-tipped) or 3″ Z-Man MinnowZ (Pearl / New Penny)';
 
       const passRig = isEvening
-        ? '1 oz Gulfstream Flair Hawk (white/red or chartreuse) on 30–40 lb fluoro leader'
-        : '1/2–3/4 oz Knocker Rig + live shrimp/fiddler crab (pilings) or 3″ MinnowZ (sandy edges)';
-      const passCadence = isEvening
-        ? 'Cast 45° up-current into Longboat Pass bridge shadow lines; let the 1 oz Flair Hawk tick bottom and use slow 6–12″ lifts in mid-60s water.'
-        : 'Drop live shrimp or fiddler crabs tight to bridge fenders and rock groins on moving water for sheepshead & black drum; bounce soft plastics along sandy edges for flounder.';
+        ? (waterClarity === 'Muddy / Churned'
+            ? '1 oz Black/Purple or Chartreuse Gulfstream Flair Hawk (40 lb fluoro) on 8\'6" Valiant Eagle MH/H'
+            : '1 oz White/Red or Pearl Gulfstream Flair Hawk (30 lb fluoro) on 8\'6" Valiant Eagle MH/H')
+        : 'Compact Knocker Rig (1/2–1 oz egg sinker, #1–1/0 circle hook) + Live Shrimp / Fiddler Crab on MH/H Rod';
 
-      // ---------------------------------------------------------
-      // 3. RENTAL DOCK (70' BAY-SIDE AT 115 7TH ST S) / BRIDGE ST. PIER / SKYWAY
-      // Rules:
-      // - Default high-volume & wind-sheltered GO whenever NW/W winds >= 15 mph, slack tide, or water 62°F-66°F
-      // ---------------------------------------------------------
-      let dockScore = 76;
-      let dockReasons = [];
+      const passSecondaryMRig = isEvening
+        ? (waterClarity === 'Muddy / Churned'
+            ? '1/4–3/8 oz Jighead + 3″ Z-Man MinnowZ (Chartreuse / Gold) or 1/2 oz Flair Hawk (20 lb fluoro) worked along eddies & fender seams'
+            : 'MirrOlure MirrOdine 17MR or 1/4 oz Jighead + 3″ Z-Man MinnowZ (Pearl / Slam Shady, 20 lb fluoro) twitched along the upper shadow edge')
+        : '1/4–3/8 oz Jighead or Split-Shot + Live Shrimp / Fiddler Crab (15–20 lb fluoro) dropped tight to shallow fender pilings & dock edges';
 
-      if (isNWorW && windSpeed >= 14) {
-        dockScore += 20;
-        dockReasons.push(`Sheltered bay leeward advantage while ${windDir} winds (${windSpeed} mph) blow out the Gulf`);
-      } else if (windSpeed >= 18) {
-        dockScore += 15;
-        dockReasons.push(`Protected bay dock & pier pilings remain fishable despite ${windSpeed} mph winds`);
-      } else {
-        dockReasons.push(`Consistent structure action right off your 70′ bay dock & Bridge St. Pier`);
-      }
+      const dockRig = waterClarity === 'Gin Clear / Green'
+        ? '1/8 oz Jighead or Split-Shot + Live Shrimp on 15 lb Fluorocarbon (stealth piling drop)'
+        : '1/4 oz Jighead + Live Shrimp or 3″ Z-Man MinnowZ (Chartreuse / Slam Shady) tight to pilings';
 
-      if (!isMovingTide) {
-        dockScore += 12;
-        dockReasons.push(`Best choice during ${tideStage} when vertical piling bites still produce`);
-      } else {
-        dockScore += 6;
-        dockReasons.push(`${tideStage} brings fresh bait past dock pilings and grass edges`);
-      }
-
-      if (waterTemp >= 62 && waterTemp <= 67.5) {
-        dockScore += 12;
-        dockReasons.push(`Cooler water (${waterTemp}°F Gulf / ~${bayTemp}°F bay) stacks sheepshead & black drum on pilings`);
-      }
-
-      if (isAfternoon) {
-        dockScore += 6;
-        dockReasons.push('Afternoon sun warms dark-bottom bay flats & dock edges by 2°F–4°F');
-      }
-
-      dockScore = Math.max(60, Math.min(98, Math.round(dockScore)));
-      const dockStatus = dockScore >= 72 ? 'GO' : 'CAUTION';
-
-      const dockRig = isAfternoon
-        ? '3″ Z-Man MinnowZ (1/8–1/4 oz jighead) or MirrOlure MirrOdine 17MR on 15–20 lb fluoro'
-        : 'Compact Knocker Rig (1/4–1/2 oz egg sinker, #1–1/0 short-shank hook) + live shrimp / fiddler crab';
-      const dockCadence = isAfternoon
-        ? 'Work sun-warmed grass edges and sandy potholes adjacent to bay docks with a slow twitch-pause retrieve for trout, redfish & flounder.'
-        : 'Drop bait straight down tight against barnacle-crusted dock/pier pilings; feel for subtle sheepshead taps and set immediately.';
-
-      // Assemble & Sort Locations by Score
-      const locations = [
+      const spots = [
         {
-          id: 'cortez',
+          id: 'beach',
           name: 'Cortez Beach / Gulf Surf',
-          subtitle: 'Bradenton Beach Gulf Trough',
-          score: cortezScore,
-          status: cortezStatus,
-          reasons: cortezReasons,
+          subtitle: 'Inner trough & sandbar cuts (Walkable from 7th St S)',
+          score: beachScore,
+          status: beachScore >= 72 ? 'GO' : beachScore >= 52 ? 'CAUTION' : 'NO-GO',
+          why: beachReasons.join(' '),
           species: ['Pompano', 'Whiting', 'Flounder', 'Spanish Mackerel'],
-          rig: cortezRig,
-          cadence: cortezCadence,
-          regNote: null
+          primaryRig: beachRig,
+          secondaryMRig: null,
+          cadence: 'Cast into the first trough parallel to the beach; bounce Goofy Jigs briskly off bottom or soak Fishbites on a rising tide.',
+          regNote: 'Flounder season is OPEN (14″ min, 5/person). Watch rip currents if surf exceeds 3 ft.'
         },
         {
           id: 'pass',
-          name: 'Longboat Pass',
-          subtitle: 'Bridge Pilings, Fenders & Rock Groins',
+          name: 'Longboat Pass (Bridge & Groins)',
+          subtitle: 'South AMI bridge shadow lines, fenders & rock jetties',
           score: passScore,
-          status: passStatus,
-          reasons: passReasons,
+          status: passScore >= 72 ? 'GO' : passScore >= 52 ? 'CAUTION' : 'NO-GO',
+          why: passReasons.join(' '),
           species: isEvening
             ? ['Snook (C&R)', 'Redfish', 'Black Drum', 'Spotted Seatrout']
-            : ['Sheepshead', 'Flounder', 'Black Drum', 'Redfish'],
-          rig: passRig,
-          cadence: passCadence,
-          regNote: 'Reminder: Gulf Snook harvest is closed Dec 1 – Feb 28 (Catch & Release only).'
+            : ['Sheepshead', 'Black Drum', 'Flounder', 'Redfish'],
+          primaryRig: passRig,
+          secondaryMRig: passSecondaryMRig,
+          cadence: isEvening
+            ? 'Cast 45° up-current into the bridge shadow line, let the 1 oz head tick sand, and lift slowly 6–12″ off bottom.'
+            : 'Drop live shrimp or fiddler crabs tight against bridge pilings and rock crevices during moving water.',
+          regNote: 'Snook harvest is CLOSED Dec 1–Feb 28 (strict catch-and-release only).'
         },
         {
           id: 'dock',
           name: '70′ Bay Dock / Bridge St. & Skyway Piers',
-          subtitle: '115 7th St S Bayside & Sheltered Structure',
+          subtitle: 'Protected Sarasota Bay pilings, grass edges & dock lights',
           score: dockScore,
-          status: dockStatus,
-          reasons: dockReasons,
-          species: ['Sheepshead', 'Black Drum', 'Spotted Seatrout', 'Redfish', 'Mangrove Snapper'],
-          rig: dockRig,
-          cadence: dockCadence,
-          regNote: 'Skyway Pier Rule (Nov 15 – Mar 15): Single hooks only—no treble hooks or multi-hook rigs.'
+          status: dockScore >= 70 ? 'GO' : 'CAUTION',
+          why: dockReasons.join(' '),
+          species: ['Sheepshead', 'Black Drum', 'Mangrove Snapper', 'Spotted Seatrout', 'Redfish'],
+          primaryRig: dockRig,
+          secondaryMRig: null,
+          cadence: 'Lower shrimp vertically along barnacle-encrusted pilings (feel for subtle taps), or slow-roll Z-Man MinnowZ over sunny grass edges.',
+          regNote: 'Skyway Pier Rule (Nov 15–Mar 15): Single hooks ONLY—no treble hooks or multi-hook sabiki/pompano rigs.'
         }
       ];
 
-      locations.sort((a, b) => b.score - a.score);
-      return { locations, bayTemp };
+      spots.sort((a, b) => b.score - a.score);
+      return spots;
     }
 
     /**
-     * Render all UI cards, banners, metrics, and tide table
+     * Render 24-Hour Continuous Harmonic Tide Curve SVG with NOW marker
      */
-    function renderDashboard() {
-      const isManual = state.mode === 'manual';
-      const activeCond = isManual
-        ? { ...state.manualData }
-        : {
-            windSpeed: state.liveData.windSpeed,
-            windDir: state.liveData.windDir,
-            tideStage: state.liveData.tideStage,
-            waterTemp: state.liveData.waterTemp,
-            timeOfDay: getCurrentTimeBucket()
-          };
+    function renderTideCurveSVG() {
+      const container = document.getElementById('tideCurveContainer');
+      if (!container) return;
 
-      // Update Mode UI Buttons & Notice Banner
-      const btnLive = document.getElementById('btnModeLive');
-      const btnManual = document.getElementById('btnModeManual');
-      const manualPanel = document.getElementById('manualControlPanel');
-      const noticeBanner = document.getElementById('modeNoticeBanner');
-      const noticeText = document.getElementById('modeNoticeText');
+      const now = new Date();
+      const startWin = new Date(now.getTime() - 6 * 3600 * 1000);
+      const endWin = new Date(now.getTime() + 18 * 3600 * 1000);
 
-      if (isManual) {
-        btnManual.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500 text-marine-950 shadow';
-        btnLive.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white';
-        manualPanel.classList.remove('hidden');
-        noticeBanner.classList.remove('hidden');
-        noticeText.textContent = 'Manual / Field Override active — adjust sliders or quick presets below to simulate wind, tide stage, water temp, or time of day.';
-        updateStatusBadge('manual', 'Manual Override Mode');
-      } else {
-        btnLive.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-sky-500 text-white shadow';
-        btnManual.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white';
-        manualPanel.classList.add('hidden');
+      let pts = (state.liveData.tideCurve || []).filter(p => p.time >= startWin && p.time <= endWin);
 
-        if (state.liveData.dataWarning) {
-          noticeBanner.classList.remove('hidden');
-          noticeText.textContent = `Partial Live Fallback: ${state.liveData.dataWarning}. Switch to Manual Override anytime for custom field inputs.`;
-          updateStatusBadge('warn', 'Live + Baseline Fallback');
-        } else {
-          noticeBanner.classList.add('hidden');
-          updateStatusBadge('live', 'Live NOAA & NWS Active');
+      if (pts.length < 5 && state.liveData.tideList && state.liveData.tideList.length >= 2) {
+        const sorted = [...state.liveData.tideList].sort((a, b) => a.time - b.time);
+        for (let i = 0; i < sorted.length - 1; i++) {
+          const e1 = sorted[i];
+          const e2 = sorted[i + 1];
+          const span = e2.time - e1.time;
+          const steps = 20;
+          for (let s = 0; s <= steps; s++) {
+            const frac = s / steps;
+            const t = new Date(e1.time.getTime() + frac * span);
+            if (t >= startWin && t <= endWin) {
+              const mu = (1 - Math.cos(frac * Math.PI)) / 2;
+              pts.push({ time: t, height: e1.height + (e2.height - e1.height) * mu });
+            }
+          }
         }
       }
 
-      // Timestamp
-      if (state.lastUpdated) {
-        const ts = state.lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
-        const dateStr = state.lastUpdated.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
-        document.getElementById('timestampDisplay').textContent = isManual
-          ? `Mode: Manual Simulation (Last live sync: ${dateStr} at ${ts})`
-          : `Last telemetry sync: ${dateStr} at ${ts}`;
+      if (pts.length < 2) {
+        container.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-slate-400">Tide curve telemetry unavailable</div>`;
+        return;
       }
 
-      // Evaluate locations
-      const { locations, bayTemp } = evaluateLocations(activeCond);
-      const topPick = locations[0];
+      const W = 600;
+      const H = 130;
+      const padL = 34;
+      const padR = 14;
+      const padT = 16;
+      const padB = 22;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
 
-      // Update Top Metrics Strip
-      document.getElementById('metricWindSpeed').textContent = `${activeCond.windSpeed} mph`;
-      document.getElementById('metricWindDir').textContent = activeCond.windDir;
-      const arrowDeg = DIR_TO_DEG[activeCond.windDir] ?? 45;
-      document.getElementById('windArrow').style.transform = `rotate(${arrowDeg}deg)`;
+      const minH = Math.min(-0.6, ...pts.map(p => p.height));
+      const maxH = Math.max(2.2, ...pts.map(p => p.height));
+      const rangeH = maxH - minH || 1;
+      const totalMs = endWin - startWin;
 
-      const windBadge = document.getElementById('windBadge');
-      const windNote = document.getElementById('metricWindNote');
-      if (['W', 'NW'].includes(activeCond.windDir) && activeCond.windSpeed >= 15) {
-        windBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800';
-        windBadge.textContent = 'Rough Surf';
-        windNote.textContent = 'Onshore NW/W blow — favor bay dock & piers';
-      } else if (['E', 'NE', 'SE'].includes(activeCond.windDir) && activeCond.windSpeed <= 15) {
-        windBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
-        windBadge.textContent = 'Offshore / Clean';
-        windNote.textContent = 'Groomed Gulf surf & clear Cortez trough';
-      } else if (activeCond.windSpeed < 12) {
-        windBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
-        windBadge.textContent = 'Light';
-        windNote.textContent = 'All-access conditions across beach, pass & bay';
-      } else {
-        windBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
-        windBadge.textContent = 'Breezy';
-        windNote.textContent = 'Use heavier lead in open pass & surf';
-      }
+      const toX = (t) => padL + ((t - startWin) / totalMs) * plotW;
+      const toY = (h) => padT + plotH - ((h - minH) / rangeH) * plotH;
 
-      document.getElementById('metricWaterTemp').textContent = `${Number(activeCond.waterTemp).toFixed(1)}°F`;
-      document.getElementById('metricBayEstimate').textContent = `Bay ~${bayTemp}°F`;
-      document.getElementById('metricWaterSource').textContent = isManual
-        ? 'Manual water temp input'
-        : state.liveData.waterStation;
+      const pathD = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${toX(p.time).toFixed(1)} ${toY(p.height).toFixed(1)}`).join(' ');
+      const areaD = `${pathD} L ${toX(pts[pts.length - 1].time).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${toX(pts[0].time).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
 
-      const waterBadge = document.getElementById('waterTempBadge');
-      if (activeCond.waterTemp >= 67) {
-        waterBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
-        waterBadge.textContent = 'Prime / Swimmable';
-      } else if (activeCond.waterTemp >= 64) {
-        waterBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800';
-        waterBadge.textContent = 'Structure Zone';
-      } else {
-        waterBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
-        waterBadge.textContent = 'Chilly / Deep Pilings';
-      }
+      const zeroY = toY(0);
+      const nowX = toX(now);
+      let closestPt = pts[0];
+      let minDiff = Math.abs(pts[0].time - now);
+      pts.forEach(p => {
+        const d = Math.abs(p.time - now);
+        if (d < minDiff) {
+          minDiff = d;
+          closestPt = p;
+        }
+      });
+      const nowY = toY(closestPt.height);
 
-      document.getElementById('metricTideStage').textContent = activeCond.tideStage;
-      document.getElementById('metricNextTide').textContent = isManual
-        ? 'Simulated pass tide stage'
-        : `Next: ${state.liveData.nextTideText}`;
-
-      const tideBadge = document.getElementById('tideFlowBadge');
-      const isMoving = ['Incoming Flood', 'Outgoing Ebb'].includes(activeCond.tideStage);
-      tideBadge.className = isMoving
-        ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800'
-        : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
-      tideBadge.textContent = isMoving ? 'Strong Flow' : 'Slack Water';
-
-      document.getElementById('metricAirTemp').textContent = `${state.liveData.airTemp}°F`;
-      document.getElementById('metricSkyCondition').textContent = state.liveData.shortForecast;
-      document.getElementById('timeWindowBadge').textContent = activeCond.timeOfDay;
-      document.getElementById('metricWadingNote').textContent =
-        state.liveData.airTemp < 62 || activeCond.waterTemp < 66
-          ? 'Brisk wading — wear quick-dry pants + windbreaker'
-          : 'Comfortable wading & beach sunning temps';
-
-      // Render Top Recommendation Banner
-      document.getElementById('topScorePill').textContent = `Match Score: ${topPick.score}%`;
-      document.getElementById('topSpotTitle').textContent = topPick.name;
-      document.getElementById('topSpotWhy').textContent =
-        `With ${activeCond.windSpeed} mph ${activeCond.windDir} winds, ${activeCond.tideStage.toLowerCase()}, and ${Number(activeCond.waterTemp).toFixed(1)}°F water, ${topPick.reasons[0].toLowerCase()}. ${topPick.reasons[1] ? topPick.reasons[1] + '.' : ''}`;
-
-      const speciesContainer = document.getElementById('topSpeciesContainer');
-      speciesContainer.innerHTML = topPick.species.map(sp =>
-        `<span class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/30 text-sky-100 text-xs font-semibold">${sp}</span>`
-      ).join('');
-
-      document.getElementById('topPrimaryRig').textContent = topPick.rig;
-      document.getElementById('topCadenceNotes').textContent = topPick.cadence;
-
-      const regEl = document.getElementById('topRegulatoryNote');
-      if (topPick.regNote) {
-        regEl.textContent = topPick.regNote;
-        regEl.classList.remove('hidden');
-      } else {
-        regEl.classList.add('hidden');
-      }
-
-      // Render Side-by-Side Location Comparison Cards
-      const grid = document.getElementById('locationCardsGrid');
-      grid.innerHTML = locations.map((loc, idx) => {
-        const badgeStyles = {
-          'GO': 'bg-emerald-100 text-emerald-800 border-emerald-300',
-          'CAUTION': 'bg-amber-100 text-amber-800 border-amber-300',
-          'NO-GO': 'bg-rose-100 text-rose-800 border-rose-300'
-        }[loc.status];
-
-        const barColor = {
-          'GO': 'bg-emerald-500',
-          'CAUTION': 'bg-amber-500',
-          'NO-GO': 'bg-rose-500'
-        }[loc.status];
-
-        const cardBorder = idx === 0
-          ? 'border-2 border-emerald-500/70 ring-2 ring-emerald-500/10'
-          : 'border border-slate-200/90';
-
+      const tickOffsets = [-6, 0, 6, 12, 18];
+      const ticksSvg = tickOffsets.map(hrs => {
+        const t = new Date(now.getTime() + hrs * 3600 * 1000);
+        const x = toX(t);
+        const label = hrs === 0 ? 'NOW' : t.toLocaleTimeString([], { hour: 'numeric' });
         return `
-          <article class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm ${cardBorder} flex flex-col justify-between space-y-4">
-            <div class="space-y-3">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-extrabold text-slate-400">#${idx + 1}</span>
-                    <h4 class="text-base font-extrabold text-slate-900 leading-snug">${loc.name}</h4>
-                  </div>
-                  <p class="text-xs text-slate-500 mt-0.5">${loc.subtitle}</p>
-                </div>
-                <span class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-extrabold border ${badgeStyles}">
-                  ${loc.status}
-                </span>
-              </div>
-
-              <!-- Score Progress Bar -->
-              <div>
-                <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
-                  <span>Fishability Index</span>
-                  <span>${loc.score}%</span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <div class="h-full rounded-full ${barColor} transition-all duration-300" style="width: ${loc.score}%"></div>
-                </div>
-              </div>
-
-              <!-- Key Evaluation Bullets -->
-              <ul class="space-y-1.5 text-xs text-slate-600">
-                ${loc.reasons.slice(0, 3).map(r => `
-                  <li class="flex items-start gap-1.5">
-                    <span class="text-sky-600 font-bold mt-0.5">&bull;</span>
-                    <span>${r}</span>
-                  </li>
-                `).join('')}
-              </ul>
-            </div>
-
-            <!-- Rig & Species Footer -->
-            <div class="pt-3 border-t border-slate-100 space-y-2">
-              <div>
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Recommended Rig</span>
-                <p class="text-xs font-bold text-marine-900 mt-0.5">${loc.rig}</p>
-              </div>
-              <p class="text-[11px] text-slate-500 leading-relaxed">${loc.cadence}</p>
-              <div class="flex flex-wrap gap-1 pt-1">
-                ${loc.species.map(s => `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">${s}</span>`).join('')}
-              </div>
-              ${loc.regNote ? `<p class="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200/70">${loc.regNote}</p>` : ''}
-            </div>
-          </article>
+          <line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${padT + plotH}" stroke="#1e3a5f" stroke-dasharray="2,2" stroke-width="1" />
+          <text x="${x.toFixed(1)}" y="${H - 5}" text-anchor="middle" fill="${hrs === 0 ? '#38bdf8' : '#94a3b8'}" font-size="10" font-weight="${hrs === 0 ? '700' : '500'}">${label}</text>
         `;
       }).join('');
 
-      // Render Tide Table
-      renderTideTable();
+      container.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-full overflow-visible" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="tideFillGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.45" />
+              <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          ${ticksSvg}
+          <line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${W - padR}" y2="${zeroY.toFixed(1)}" stroke="#334155" stroke-width="1" />
+          <text x="${padL - 5}" y="${(zeroY + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9">0.0ft</text>
+          <text x="${padL - 5}" y="${(padT + 6).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9">+${maxH.toFixed(1)}</text>
+          <path d="${areaD}" fill="url(#tideFillGrad)" />
+          <path d="${pathD}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" />
+          <line x1="${nowX.toFixed(1)}" y1="${padT - 4}" x2="${nowX.toFixed(1)}" y2="${padT + plotH}" stroke="#10b981" stroke-width="1.5" stroke-dasharray="3,2" />
+          <circle cx="${nowX.toFixed(1)}" cy="${nowY.toFixed(1)}" r="4.5" fill="#10b981" stroke="#07131f" stroke-width="1.5" />
+          <text x="${Math.min(W - 45, Math.max(padL + 35, nowX)).toFixed(1)}" y="${Math.max(11, nowY - 8).toFixed(1)}" text-anchor="middle" fill="#6ee7b7" font-size="10" font-weight="700">
+            ${closestPt.height >= 0 ? '+' : ''}${closestPt.height.toFixed(2)} ft
+          </text>
+        </svg>
+      `;
     }
 
     /**
-     * Render Cortez / Longboat Pass Tide Table
+     * Render Bradenton Beach / Longboat Pass Tide Table
      */
     function renderTideTable() {
+      renderTideCurveSVG();
       const tbody = document.getElementById('tideTableBody');
       const sourceTag = document.getElementById('tideSourceTag');
-      sourceTag.textContent = state.liveData.tideIsLive ? 'Live NOAA CO-OPS' : 'Simulated Tide Curve';
+      if (sourceTag) {
+        sourceTag.textContent = state.liveData.tideSourceLabel || (state.liveData.tideIsLive ? 'Live NOAA CO-OPS' : 'Simulated Tide Curve');
+      }
 
       const { upcoming } = analyzeTides(state.liveData.tideList);
       const now = new Date();
@@ -1155,10 +1268,7 @@
         const timeStr = ev.time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
         const isHigh = ev.type === 'H';
 
-        const rowClass = isNext
-          ? 'bg-sky-50/80 font-semibold'
-          : isPast ? 'opacity-55' : '';
-
+        const rowClass = isNext ? 'bg-sky-50/80 font-semibold' : isPast ? 'opacity-55' : '';
         const eventBadge = isHigh
           ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-100 text-indigo-800">High Tide</span>'
           : '<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">Low Tide</span>';
@@ -1184,12 +1294,251 @@
     }
 
     /**
+     * Master UI Render Function
+     */
+    function renderDashboard() {
+      const isManual = state.mode === 'manual';
+      const activeCond = isManual
+        ? { ...state.manualData }
+        : {
+            windSpeed: state.liveData.windSpeed,
+            windDir: state.liveData.windDir,
+            tideStage: state.liveData.tideStage,
+            waterTemp: state.liveData.waterTemp,
+            waveHeight: state.liveData.waveHeight,
+            waterClarity: state.liveData.waterClarity,
+            timeOfDay: getCurrentTimeBucket()
+          };
+
+      // Mode Toggle Button Styles
+      const btnLive = document.getElementById('btnModeLive');
+      const btnManual = document.getElementById('btnModeManual');
+      const manualPanel = document.getElementById('manualControlPanel');
+      const banner = document.getElementById('modeNoticeBanner');
+      const bannerText = document.getElementById('modeNoticeText');
+
+      if (isManual) {
+        btnManual.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-amber-500 text-marine-950 shadow';
+        btnLive.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white';
+        manualPanel.classList.remove('hidden');
+        banner.classList.remove('hidden');
+        bannerText.textContent = 'Manual / Field Override active. Adjust sliders below to simulate wind, tide stage, water temp, or time of day.';
+        updateStatusBadge('manual', 'Manual Override');
+      } else {
+        btnLive.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-sky-500 text-white shadow';
+        btnManual.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white';
+        manualPanel.classList.add('hidden');
+
+        if (state.liveFetched) {
+          if (state.liveData.dataWarning) {
+            banner.classList.remove('hidden');
+            bannerText.textContent = `Partial Live Sync: ${state.liveData.dataWarning}.`;
+            updateStatusBadge('warn', 'Partial / Cached Live');
+          } else {
+            banner.classList.add('hidden');
+            updateStatusBadge('live', 'Live Data Loaded');
+          }
+        }
+      }
+
+      // Timestamp bar
+      const tsEl = document.getElementById('timestampDisplay');
+      if (state.lastUpdated) {
+        tsEl.textContent = `Last updated: ${state.lastUpdated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })} (${isManual ? 'Simulated' : 'Live Sync'})`;
+      } else {
+        tsEl.textContent = 'Rendered immediately with December AMI baseline • Syncing live telemetry...';
+      }
+
+      // Metric 1: Wind
+      document.getElementById('metricWindSpeed').textContent = `${activeCond.windSpeed} mph`;
+      document.getElementById('metricWindDir').textContent = activeCond.windDir;
+      const deg = DIR_TO_DEG[activeCond.windDir] ?? 45;
+      document.getElementById('windArrow').style.transform = `rotate(${deg}deg)`;
+
+      const windBadge = document.getElementById('windBadge');
+      const windNote = document.getElementById('metricWindNote');
+      const isOnshore = ['W', 'NW', 'SW'].includes(activeCond.windDir);
+      if (activeCond.windSpeed >= 15 && isOnshore) {
+        windBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800';
+        windBadge.textContent = 'Choppy Surf';
+        windNote.textContent = `Onshore ${activeCond.windDir} chop; favor sheltered bay docks.`;
+      } else if (activeCond.windSpeed <= 12) {
+        windBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        windBadge.textContent = 'Favorable';
+        windNote.textContent = isOnshore ? 'Light onshore breeze; clean inner trough.' : 'Offshore/light flow grooms Gulf beaches.';
+      } else {
+        windBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        windBadge.textContent = 'Breezy';
+        windNote.textContent = `Moderate ${activeCond.windDir} breeze; check pass chop.`;
+      }
+
+      // Metric 2: Gulf Surf & Observed Clarity
+      const wh = Number(activeCond.waveHeight);
+      document.getElementById('metricWaveHeight').textContent = `${wh.toFixed(1)} ft`;
+      document.getElementById('metricWavePeriod').textContent = isManual ? 'Manual Surf' : `@ ${state.liveData.wavePeriod}s`;
+      const quickClarityEl = document.getElementById('quickClaritySelect');
+      if (quickClarityEl && quickClarityEl.value !== activeCond.waterClarity) {
+        quickClarityEl.value = activeCond.waterClarity;
+      }
+
+      const surfBadge = document.getElementById('surfBadge');
+      const surfNote = document.getElementById('metricSurfNote');
+      if (wh >= 3.0) {
+        surfBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800';
+        surfBadge.textContent = 'Rough / Rip';
+      } else if (wh >= 2.0) {
+        surfBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        surfBadge.textContent = 'Moderate';
+      } else {
+        surfBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        surfBadge.textContent = 'Calm Trough';
+      }
+      surfNote.textContent = state.liveData.clarityUserSet || isManual
+        ? 'Using your observed water clarity'
+        : `${state.liveData.waveSource} • Tap to set clarity`;
+
+      // Metric 3: Water Temp
+      const wt = Number(activeCond.waterTemp);
+      const bayEst = wt - 2.0;
+      document.getElementById('metricWaterTemp').textContent = `${wt.toFixed(1)}°F`;
+      document.getElementById('metricBayEstimate').textContent = `Bay ~${bayEst.toFixed(0)}°F`;
+      document.getElementById('metricWaterSource').textContent = isManual ? 'Manual Field Input' : state.liveData.waterStation;
+
+      const wtBadge = document.getElementById('waterTempBadge');
+      if (wt >= 67.0) {
+        wtBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        wtBadge.textContent = 'Warm / Active';
+      } else if (wt >= 64.0) {
+        wtBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800';
+        wtBadge.textContent = 'Mid-60s Zone';
+      } else {
+        wtBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        wtBadge.textContent = 'Chilly / Canals';
+      }
+
+      // Metric 3: Tide
+      document.getElementById('metricTideStage').textContent = activeCond.tideStage;
+      document.getElementById('metricNextTide').textContent = isManual ? 'Simulated Pass Stage' : state.liveData.nextTideText;
+      const tideBadge = document.getElementById('tideFlowBadge');
+      const isMoving = activeCond.tideStage === 'Incoming Flood' || activeCond.tideStage === 'Outgoing Ebb';
+      if (isMoving) {
+        tideBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        tideBadge.textContent = 'Strong Flow';
+      } else {
+        tideBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        tideBadge.textContent = 'Weak / Slack';
+      }
+
+      // Metric 4: Air & Time Window
+      document.getElementById('metricAirTemp').textContent = `${state.liveData.airTemp}°F`;
+      document.getElementById('metricSkyCondition').textContent = state.liveData.shortForecast;
+      document.getElementById('timeWindowBadge').textContent = activeCond.timeOfDay;
+      document.getElementById('metricWadingNote').textContent = state.liveData.airTemp < 62
+        ? 'Crisp air: wear quick-dry pants & windbreaker over trunks.'
+        : 'Comfortable coastal air for shore & dock sessions.';
+
+      // Evaluate & Render Recommendations
+      const rankedSpots = evaluateLocations(activeCond);
+      const top = rankedSpots[0];
+
+      document.getElementById('topSpotTitle').textContent = top.name;
+      document.getElementById('topScorePill').textContent = `Match Score: ${top.score}% (${top.status})`;
+      document.getElementById('topSpotWhy').textContent = top.why;
+      document.getElementById('topPrimaryRig').textContent = top.primaryRig;
+      document.getElementById('topCadenceNotes').textContent = top.cadence;
+
+      const topSecBox = document.getElementById('topSecondaryRigBox');
+      const topSecText = document.getElementById('topSecondaryRig');
+      if (top.secondaryMRig) {
+        topSecBox.classList.remove('hidden');
+        topSecText.textContent = top.secondaryMRig;
+      } else {
+        topSecBox.classList.add('hidden');
+      }
+
+      const regEl = document.getElementById('topRegulatoryNote');
+      if (top.regNote) {
+        regEl.classList.remove('hidden');
+        regEl.textContent = `Reg / Safety Note: ${top.regNote}`;
+      } else {
+        regEl.classList.add('hidden');
+      }
+
+      document.getElementById('topSpeciesContainer').innerHTML = top.species.map(sp =>
+        `<span class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/30 text-sky-100 text-xs font-semibold">${sp}</span>`
+      ).join('');
+
+      // Render Side-by-Side Comparison Cards
+      const grid = document.getElementById('locationCardsGrid');
+      grid.innerHTML = rankedSpots.map((spot, idx) => {
+        const isFirst = idx === 0;
+        const badgeStyle = spot.status === 'GO'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+          : spot.status === 'CAUTION'
+            ? 'bg-amber-100 text-amber-800 border-amber-200'
+            : 'bg-rose-100 text-rose-800 border-rose-200';
+
+        const barColor = spot.status === 'GO'
+          ? 'bg-emerald-500'
+          : spot.status === 'CAUTION'
+            ? 'bg-amber-500'
+            : 'bg-rose-500';
+
+        return `
+          <article class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border ${isFirst ? 'border-sky-400 ring-2 ring-sky-500/15' : 'border-slate-200/80'} flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">#${idx + 1}</span>
+                    ${isFirst ? '<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-extrabold uppercase">Best Pick</span>' : ''}
+                  </div>
+                  <h4 class="text-base font-extrabold text-slate-900 mt-0.5">${spot.name}</h4>
+                  <p class="text-xs text-slate-500">${spot.subtitle}</p>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-extrabold border ${badgeStyle}">
+                  ${spot.status} &bull; ${spot.score}%
+                </span>
+              </div>
+
+              <!-- Fishability Progress Bar -->
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${spot.score}%"></div>
+              </div>
+
+              <p class="text-xs text-slate-600 leading-relaxed">${spot.why}</p>
+
+              <div class="flex flex-wrap gap-1">
+                ${spot.species.map(s => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">${s}</span>`).join('')}
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 space-y-1.5 text-xs">
+              <div class="font-bold text-marine-900">Recommended Setup:</div>
+              <div class="text-slate-700 font-medium">${spot.primaryRig}</div>
+              ${spot.secondaryMRig ? `
+                <div class="mt-1.5 p-2 rounded-lg bg-sky-50 border border-sky-200/80">
+                  <span class="font-extrabold text-sky-900 text-[11px] uppercase tracking-wide block">Secondary M-Rod Setup:</span>
+                  <span class="text-slate-700 font-medium">${spot.secondaryMRig}</span>
+                </div>
+              ` : ''}
+              <div class="text-[11px] text-slate-500 leading-snug">${spot.cadence}</div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      renderTideTable();
+    }
+
+    /**
      * Update top header status pill
      */
     function updateStatusBadge(type, label) {
       const badge = document.getElementById('statusBadge');
       const dot = document.getElementById('statusDot');
       const text = document.getElementById('statusText');
+      if (!badge || !dot || !text) return;
       text.textContent = label;
 
       if (type === 'live') {
@@ -1217,6 +1566,9 @@
       document.getElementById('inputTideStage').value = state.manualData.tideStage;
       document.getElementById('inputWaterTemp').value = state.manualData.waterTemp;
       document.getElementById('valWaterTemp').textContent = `${Number(state.manualData.waterTemp).toFixed(1)}°F`;
+      document.getElementById('inputWaveHeight').value = state.manualData.waveHeight;
+      document.getElementById('valWaveHeight').textContent = `${Number(state.manualData.waveHeight).toFixed(1)} ft`;
+      document.getElementById('inputWaterClarity').value = state.manualData.waterClarity;
       document.getElementById('inputTimeOfDay').value = state.manualData.timeOfDay;
     }
 
@@ -1231,6 +1583,8 @@
           windDir: 'NE',
           tideStage: 'Incoming Flood',
           waterTemp: 68.5,
+          waveHeight: 1.0,
+          waterClarity: 'Gin Clear / Green',
           timeOfDay: 'Dawn / Morning'
         };
       } else if (presetName === 'eveningPass') {
@@ -1239,6 +1593,8 @@
           windDir: 'E',
           tideStage: 'Incoming Flood',
           waterTemp: 67.5,
+          waveHeight: 1.5,
+          waterClarity: 'Lightly Stained',
           timeOfDay: 'Evening / Night'
         };
       } else if (presetName === 'nwBlow') {
@@ -1247,6 +1603,8 @@
           windDir: 'NW',
           tideStage: 'Outgoing Ebb',
           waterTemp: 64.5,
+          waveHeight: 4.0,
+          waterClarity: 'Muddy / Churned',
           timeOfDay: 'Midday'
         };
       }
@@ -1256,6 +1614,18 @@
 
     // Event Listeners
     document.addEventListener('DOMContentLoaded', () => {
+      // 1. Render immediately with December AMI baseline (<50ms) so UI never hangs
+      initializeBaselineDefaults();
+
+      // 2. Skip Sync / Force Manual button
+      document.getElementById('btnSkipSync').addEventListener('click', () => {
+        const refreshIcon = document.getElementById('refreshIcon');
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+        state.mode = 'manual';
+        syncManualInputsFromState();
+        renderDashboard();
+      });
+
       // Mode buttons
       document.getElementById('btnModeLive').addEventListener('click', () => {
         state.mode = 'live';
@@ -1306,7 +1676,31 @@
         renderDashboard();
       });
 
-      // Initial fetch on load
+      document.getElementById('inputWaveHeight').addEventListener('input', (e) => {
+        state.manualData.waveHeight = parseFloat(e.target.value);
+        document.getElementById('valWaveHeight').textContent = `${state.manualData.waveHeight.toFixed(1)} ft`;
+        renderDashboard();
+      });
+
+      document.getElementById('inputWaterClarity').addEventListener('change', (e) => {
+        state.manualData.waterClarity = e.target.value;
+        state.liveData.waterClarity = e.target.value;
+        state.liveData.clarityUserSet = true;
+        renderDashboard();
+      });
+
+      // Top metric card quick clarity override (works in both Live & Manual modes)
+      document.getElementById('quickClaritySelect').addEventListener('change', (e) => {
+        const val = e.target.value;
+        state.liveData.waterClarity = val;
+        state.liveData.clarityUserSet = true;
+        state.manualData.waterClarity = val;
+        const manualSelect = document.getElementById('inputWaterClarity');
+        if (manualSelect) manualSelect.value = val;
+        renderDashboard();
+      });
+
+      // 3. Kick off non-blocking live sync in background
       fetchLiveConditions();
     });
   </script>

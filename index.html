@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
@@ -31,7 +32,7 @@
     };
   </script>
 </head>
-<body class="bg-slate-100 text-slate-900 font-sans antialiased min-h-screen">
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen transition-colors duration-200">
   <!-- Top Header Bar -->
   <header class="bg-gradient-to-r from-marine-950 via-marine-900 to-slate-900 text-white shadow-md sticky top-0 z-30 border-b border-white/10">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
@@ -43,7 +44,7 @@
         </div>
         <div>
           <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">AMI &amp; Longboat Pass Fishing Advisor</h1>
-          <p class="text-[11px] text-sky-200/80">Bradenton Beach (115 7th St S) • Live NOAA/NWS + 90-Min Look-Ahead</p>
+          <p class="text-[11px] text-sky-200/80">Bradenton Beach (115 7th St S) • Live NOAA/NWS + 48h Planner</p>
         </div>
       </div>
 
@@ -57,14 +58,14 @@
         <!-- Live / Manual Mode Switcher -->
         <div class="inline-flex rounded-xl bg-slate-800/90 p-0.5 border border-white/10">
           <button id="btnModeLive" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white shadow-sm transition">
-            Live Data
+            Live / Plan
           </button>
           <button id="btnModeManual" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition">
             Manual / Sim
           </button>
         </div>
 
-        <!-- Refresh & Skip Sync Controls -->
+        <!-- Refresh, Skip Sync & Night Vision Toggle -->
         <button id="btnRefreshLive" type="button" title="Refresh NOAA & NWS Telemetry" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition">
           <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -74,47 +75,363 @@
         <button id="btnSkipSync" type="button" title="Switch immediately to Manual Simulator" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 text-xs font-semibold transition">
           Skip / Sim
         </button>
+        <button id="btnToggleTheme" type="button" title="Toggle Night Vision / Dark Mode" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/15 text-xs font-semibold text-sky-200 transition">
+          <svg id="themeIconMoon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          <svg id="themeIconSun" class="w-3.5 h-3.5 hidden text-amber-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <span id="themeBtnLabel" class="hidden sm:inline">Night</span>
+        </button>
       </div>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
-    <!-- Warning Banner if Partial / Offline -->
-    <div id="warningBanner" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 flex items-center justify-between gap-2">
-      <span id="warningBannerText">Using baseline telemetry.</span>
-      <button type="button" onclick="document.getElementById('warningBanner').classList.add('hidden')" class="text-amber-700 font-bold hover:underline shrink-0">Dismiss</button>
+    <!-- Live NWS Active Coastal Alert Banner -->
+    <div id="nwsAlertBanner" class="hidden rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-700/70 px-4 py-3 text-xs text-rose-950 dark:text-rose-100 shadow-sm">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-2.5">
+          <svg class="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <div>
+            <div id="nwsAlertTitle" class="font-extrabold text-rose-800 dark:text-rose-200 uppercase tracking-wide text-[11px]">Active NWS Coastal Alert</div>
+            <p id="nwsAlertBody" class="mt-0.5 leading-snug text-rose-900 dark:text-rose-100/90">--</p>
+          </div>
+        </div>
+        <button type="button" onclick="document.getElementById('nwsAlertBanner').classList.add('hidden')" class="text-rose-700 dark:text-rose-300 font-bold hover:underline shrink-0">Hide</button>
+      </div>
     </div>
+
+    <!-- Warning Banner if Partial / Offline -->
+    <div id="warningBanner" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
+      <span id="warningBannerText">Using baseline telemetry.</span>
+      <button type="button" onclick="document.getElementById('warningBanner').classList.add('hidden')" class="text-amber-700 dark:text-amber-300 font-bold hover:underline shrink-0">Dismiss</button>
+    </div>
+
+    <!-- Plan Ahead 48-Hour Forecast Time Scrubber -->
+    <section id="forecastScrubberBar" aria-label="48-Hour Plan Ahead Scrubber" class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-marine-800 dark:text-sky-300 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Plan Ahead (48h)
+          </span>
+          <span id="forecastTargetLabel" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-700/60">
+            LIVE NOW
+          </span>
+          <button id="btnResetNow" type="button" onclick="setForecastOffset(0)" class="hidden px-2 py-0.5 rounded-lg text-[11px] font-bold bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200 hover:bg-sky-200 dark:hover:bg-sky-800 transition">
+            Back to Now
+          </button>
+        </div>
+
+        <!-- Quick Forecast Jump Buttons -->
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-offset="0" onclick="setForecastOffset(0)" class="scrubber-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-600 text-white transition">Now</button>
+          <button type="button" data-offset="3" onclick="setForecastOffset(3)" class="scrubber-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">+3h</button>
+          <button type="button" data-offset="6" onclick="setForecastOffset(6)" class="scrubber-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">+6h</button>
+          <button type="button" data-offset="12" onclick="setForecastOffset(12)" class="scrubber-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">+12h</button>
+          <button type="button" data-offset="tomAM" onclick="jumpToTomorrow('am')" class="scrubber-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Tomorrow AM</button>
+          <button type="button" data-offset="tomPM" onclick="jumpToTomorrow('pm')" class="scrubber-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Tomorrow PM</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 shrink-0">Now</span>
+        <input id="forecastOffsetSlider" type="range" min="0" max="48" step="1" value="0" aria-label="Forecast Hours Ahead" class="w-full accent-sky-600 cursor-pointer" />
+        <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 shrink-0">+48h</span>
+      </div>
+    </section>
 
     <!-- Live Metrics Strip (7 Cards) -->
     <section aria-label="Current Coastal Conditions" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-3">
       <!-- Wind Card -->
-      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
         <div class="flex items-center justify-between gap-1">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Wind</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Wind</span>
           <span id="windBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Light</span>
         </div>
         <div class="mt-2 flex items-baseline gap-2">
-          <span id="metricWindSpeed" class="text-xl sm:text-2xl font-extrabold text-slate-900">9 mph</span>
-          <span class="inline-flex items-center gap-1 text-xs font-bold text-marine-700 bg-marine-50 px-1.5 py-0.5 rounded-lg border border-marine-100">
+          <span id="metricWindSpeed" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">9 mph</span>
+          <span class="inline-flex items-center gap-1 text-xs font-bold text-marine-700 dark:text-sky-300 bg-marine-50 dark:bg-sky-950/60 px-1.5 py-0.5 rounded-lg border border-marine-100 dark:border-sky-800/60">
             <svg id="windArrow" class="w-3.5 h-3.5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6" />
             </svg>
             <span id="metricWindDir">NE</span>
           </span>
         </div>
-        <p id="metricWindNote" class="mt-1.5 text-[11px] text-slate-500 leading-snug">NE offshore breeze grooms Gulf trough</p>
+        <p id="metricWindNote" class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 leading-snug">NE offshore breeze grooms Gulf trough</p>
       </div>
 
       <!-- Gulf Surf & Clarity Card -->
-      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
         <div class="flex items-center justify-between gap-1">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Surf &amp; Clarity</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Surf &amp; Clarity</span>
           <span id="surfBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Calm</span>
         </div>
         <div class="mt-1.5">
           <div class="flex items-baseline gap-1.5">
-            <span id="metricWaveHeight" class="text-xl sm:text-2xl font-extrabold text-slate-900">1.5 ft</span>
-            <span id="metricWavePeriod" class="text-[11px] font-medium text-slate-500">@ 6s</span>
+            <span id="metricWaveHeight" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">1.5 ft</span>
+            <span id="metricWavePeriod" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">@ 6s</span>
+          </div>
+          <div class="mt-1">
+            <label for="quickClaritySelect" class="sr-only">Observed Water Clarity</label>
+            <select id="quickClaritySelect" title="Tap to override observed water clarity anytime" class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-1.5 py-1 text-[11px] font-bold text-marine-800 dark:text-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
+              <option value="Gin Clear / Green">Gin Clear / Green</option>
+              <option value="Lightly Stained">Lightly Stained</option>
+              <option value="Muddy / Churned">Muddy / Churned</option>
+            </select>
+          </div>
+        </div>
+        <p id="metricSurfNote" class="mt-1 text-[10px] text-slate-500 dark:text-slate-400 leading-tight">Auto-estimated; tap to adjust</p>
+      </div>
+
+      <!-- Water Temperature Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Water Temp</span>
+          <span id="waterTempBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Prime</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="metricWaterTemp" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">68.0°F</span>
+          <span id="metricBayEstimate" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Bay ~67°F</span>
+        </div>
+        <p id="metricWaterSource" class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 leading-snug truncate">NOAA 8726384 / 8726520</p>
+      </div>
+
+      <!-- Tide & Depth Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pass Tide</span>
+          <span id="tideFlowBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Strong Flow</span>
+        </div>
+        <div class="mt-1.5">
+          <div class="flex items-baseline justify-between gap-1">
+            <div id="metricTideStage" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-tight">Incoming Flood</div>
+            <span id="metricTideHeight" class="text-xs font-extrabold text-sky-700 dark:text-sky-300 shrink-0">+1.0 ft</span>
+          </div>
+          <div id="metricNextTide" class="text-[11px] font-semibold text-marine-700 dark:text-sky-400 mt-0.5 leading-snug">Calculating pass tide...</div>
+        </div>
+        <p id="metricTideNote" class="mt-1.5 text-[10px] text-slate-500 dark:text-slate-400">MLLW depth &amp; flow</p>
+      </div>
+
+      <!-- Barometer & 24h Front Trend Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Baro &amp; Front</span>
+          <span id="baroBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">Steady</span>
+        </div>
+        <div class="mt-1.5">
+          <div id="metricPressure" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white leading-tight">1018 hPa</div>
+          <div id="metricFrontTrend" class="text-[11px] font-semibold text-marine-700 dark:text-sky-400 mt-0.5 leading-snug">Stabilizing / Warming</div>
+        </div>
+        <p id="metricBaroNote" class="mt-1.5 text-[10px] text-slate-500 dark:text-slate-400 leading-tight">6h pressure &amp; 24h front check</p>
+      </div>
+
+      <!-- Next 90 Mins Session Outlook Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-sky-200/90 dark:border-sky-800/80 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300">Next 90 Mins</span>
+          <span id="lookaheadBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">Steady</span>
+        </div>
+        <div class="mt-1.5">
+          <div id="metricLookaheadHeadline" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-tight">Holding Steady</div>
+          <div id="metricSunsetCountdown" class="text-[11px] font-semibold text-amber-700 dark:text-amber-300 mt-0.5 leading-snug">Sunset ~5:38 PM</div>
+        </div>
+        <p id="metricLookaheadNote" class="mt-1.5 text-[10px] text-slate-500 dark:text-slate-400 leading-tight">Session light, tide &amp; wind trajectory</p>
+      </div>
+
+      <!-- Air Temp, Clouds & Rain Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-1">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Air &amp; Sky</span>
+          <span id="timeWindowBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Morning</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span id="metricAirTemp" class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">68°F</span>
+          <span id="metricSkyCondition" class="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate">Partly Sunny</span>
+        </div>
+        <div id="metricCloudRain" class="text-[10px] font-semibold text-sky-700 dark:text-sky-300 mt-0.5">25% clouds • 10% rain</div>
+        <p id="metricWadingNote" class="mt-1 text-[10px] text-slate-500 dark:text-slate-400 leading-tight">Comfortable wading air.</p>
+      </div>
+    </section>
+
+    <!-- Collapsible / Interactive Field Override Control Panel -->
+    <section id="manualControlPanel" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-md border-2 border-sky-500/40 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-marine-900 dark:text-sky-200 flex items-center gap-2">
+            <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+            Field Simulator &amp; Manual Condition Controls
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Test scenarios including MLLW depth, cloud cover, 24h front trends &amp; 90m transitions</p>
+        </div>
+        <!-- Quick Scenario Presets -->
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="applyPreset('calmMorning')" class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold transition">
+            Calm NE Surf Morning
+          </button>
+          <button type="button" onclick="applyPreset('duskTransition')" class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 text-xs font-semibold transition">
+            Pre-Sunset / Dusk Lights
+          </button>
+          <button type="button" onclick="applyPreset('eveningPass')" class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 text-xs font-semibold transition">
+            Evening Pass Flood
+          </button>
+          <button type="button" onclick="applyPreset('nwBlow')" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800 text-xs font-semibold transition">
+            Day-1 Post-Front NW Blow
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <!-- Wind Speed Slider -->
+        <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700">
+          <div class="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+            <label for="inputWindSpeed">Wind Speed</label>
+            <span id="valWindSpeed" class="text-sky-700 dark:text-sky-300">10 mph</span>
+          </div>
+          <input id="inputWindSpeed" type="range" min="0" max="35" value="10" class="w-full accent-sky-600 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+            <span>0 mph</span>
+            <span>15 mph</span>
+            <span>35 mph</span>
+          </div>
+        </div>
+
+        <!-- Wind Direction Select -->
+        <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700">
+          <label for="inputWindDir" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Wind Direction</label>
+          <select id="inputWindDir" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="N">N (North - Cross/Off)</option>
+            <option value="NE" selected>NE (Northeast - Offshore)</option>
+            <option value="E">E (East - Offshore)</option>
+            <option value="SE">SE (Southeast)</option>
+            <option value="S">S (South)</option>
+            <option value="SW">SW (Southwest - Onshore)</option>
+            <option value="W">W (West - Onshore Surf)</option>
+            <option value="NW">NW (Northwest - Post-Front)</option>
+          </select>
+        </div>
+
+        <!-- Tide Stage & MLLW Height Select -->
+        <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700 space-y-2">
+          <div>
+            <label for="inputTideStage" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Tide Stage (Pass)</label>
+            <select id="inputTideStage" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="Incoming Flood" selected>Incoming Flood (Strong)</option>
+              <option value="High Slack">High Slack (Weak Flow)</option>
+              <option value="Outgoing Ebb">Outgoing Ebb (Strong)</option>
+              <option value="Low Slack">Low Slack (Weak Flow)</option>
+            </select>
+          </div>
+          <div>
+            <label for="inputTideHeight" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Tide Level (MLLW)</label>
+            <select id="inputTideHeight" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="-0.5">Negative Low (-0.5 ft)</option>
+              <option value="0.9" selected>Mid Water (+0.9 ft)</option>
+              <option value="2.2">High Flood (+2.2 ft)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Water Temp Slider -->
+        <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700">
+          <div class="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+            <label for="inputWaterTemp">Water Temp</label>
+            <span id="valWaterTemp" class="text-sky-700 dark:text-sky-300">68.0°F</span>
+          </div>
+          <input id="inputWaterTemp" type="range" min="58" max="78" step="0.5" value="68" class="w-full accent-sky-600 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+            <span>58°F</span>
+            <span>66°F</span>
+            <span>78°F</span>
+          </div>
+        </div>
+
+        <!-- Wave Height Slider -->
+        <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700">
+          <div class="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+            <label for="inputWaveHeight">Gulf Surf Height</label>
+            <span id="valWaveHeight" class="text-sky-700 dark:text-sky-300">1.5 ft</span>
+          </div>
+          <input id="inputWaveHeight" type="range" min="0.5" max="7.0" step="0.5" value="1.5" class="w-full accent-sky-600 cursor-pointer" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+            <span>0.5 ft</span>
+            <span>3.0 ft</span>
+            <span>7.0 ft</span>
+          </div>
+        </div>
+
+        <!-- Time of Day & Clarity Select -->
+        <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700 space-y-2">
+          <div>
+            <label for="inputTimeOfDay" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Time of Day</label>
+            <select id="inputTimeOfDay" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="Dawn / Morning" selected>Dawn / Morning</option>
+              <option value="Midday">Midday</option>
+              <option value="Afternoon">Afternoon (Sun-Warmed)</option>
+              <option value="Dusk / Sunset">Dusk / Sunset (Lights Soon)</option>
+              <option value="Evening / Night">Evening / Night (Lit)</option>
+            </select>
+          </div>
+          <div>
+            <label for="inputWaterClarity" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Observed Clarity</label>
+            <select id="inputWaterClarity" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="Gin Clear / Green" selected>Gin Clear / Green</option>
+              <option value="Lightly Stained">Lightly Stained</option>
+              <option value="Muddy / Churned">Muddy / Churned</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 24h Front & Sky / Cloud Cover Select -->
+        <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700 space-y-2">
+          <div>
+            <label for="inputFrontTrend" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">24h Front &amp; Barometer</label>
+            <select id="inputFrontTrend" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="Stabilizing / Warming" selected>Stabilizing / Warming</option>
+              <option value="Pre-Front Falling Pressure">Pre-Front Falling Pressure</option>
+              <option value="Day-1 Post-Front Shock">Day-1 Post-Front Shock</option>
+            </select>
+          </div>
+          <div>
+            <label for="inputCloudCover" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Sky &amp; Cloud Cover</label>
+            <select id="inputCloudCover" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="15" selected>Sunny / Clear (~15%)</option>
+              <option value="50">Partly Cloudy (~50%)</option>
+              <option value="85">Overcast / Showers (~85%)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Next 90 Mins Session Trajectory Select -->
+        <div class="bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200/70 dark:border-slate-700">
+          <label for="inputNext90" class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Next 90 Mins Outlook</label>
+          <select id="inputNext90" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="Holding Steady" selected>Holding Steady</option>
+            <option value="Dusk / Lights Firing Soon">Dusk / Lights Firing Soon</option>
+            <option value="Tide Accelerating Soon">Tide Accelerating Soon</option>
+            <option value="Going Slack Soon">Going Slack Soon</option>
+            <option value="Afternoon Sun Warming">Afternoon Sun Warming</option>
+            <option value="Winds Building Soon">Winds Building Soon</option>
+          </select>
+          <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5 leading-tight">Adjusts score for how conditions shift during a 90m trip.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Top Recommendation Hero Card -->
+    <section aria-label="Top Play Recommendation" class="bg-gradient-to-br from-marine-900 via-marine-800 to-sky-900 text-white rounded-3xl p-5 sm:p-6 shadow-lg border border-sky-400/20">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1.5 max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-xs font-extrabold uppercase tracking-wider">
+            <span id="topPlayBadgeText">#1 Top Play Right Now</span>
           </div>
           <div class="mt-1">
             <label for="quickClaritySelect" class="sr-only">Observed Water Clarity</label>
@@ -388,25 +705,25 @@
     <!-- All 6 Spots Ranked Comparison Grid -->
     <section aria-label="All Locations Ranked" class="space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm sm:text-base font-extrabold text-slate-800">All 6 Locations Ranked (Live + 90-Min Session Adjustment)</h2>
-        <span class="text-xs text-slate-500">Sorted highest to lowest match</span>
+        <h2 id="rankedSectionHeading" class="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100">All 6 Locations Ranked (Live + 90-Min Session Adjustment)</h2>
+        <span class="text-xs text-slate-500 dark:text-slate-400">Sorted highest to lowest match</span>
       </div>
       <div id="spotsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <!-- Populated dynamically by renderDashboard() -->
       </div>
     </section>
 
-    <!-- 24-Hour Harmonic Pass Tide Curve -->
-    <section aria-label="24-Hour Tide Curve" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
+    <!-- 24-Hour Labeled Harmonic Pass Tide Curve -->
+    <section aria-label="24-Hour Tide Curve" class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 dark:border-slate-800">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
         <div>
-          <h2 class="text-sm font-extrabold text-slate-800">24-Hour Pass Tide Trajectory (Bradenton Beach / Longboat Pass)</h2>
-          <p class="text-xs text-slate-500">Dashed amber line marks current time; steepest slopes indicate peak pass &amp; groin current.</p>
+          <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">24-Hour Pass Tide &amp; Depth Curve (Bradenton Beach / Longboat Pass)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Shaded bands = after dark • Dashed line = 0.0 ft MLLW • Amber marker = selected time.</p>
         </div>
-        <span id="tideChartSource" class="text-[11px] font-semibold text-marine-700 bg-marine-50 px-2.5 py-1 rounded-lg border border-marine-100">Calculated Curve</span>
+        <span id="tideChartSource" class="text-[11px] font-semibold text-marine-700 dark:text-sky-300 bg-marine-50 dark:bg-sky-950/60 px-2.5 py-1 rounded-lg border border-marine-100 dark:border-sky-800/60 shrink-0">Calculated Curve</span>
       </div>
       <div class="w-full overflow-hidden">
-        <svg id="tideCurveSvg" viewBox="0 0 600 130" class="w-full h-32 block"></svg>
+        <svg id="tideCurveSvg" viewBox="0 0 680 175" class="w-full h-40 sm:h-44 block"></svg>
       </div>
     </section>
   </main>
@@ -414,10 +731,11 @@
   <script>
     /**
      * Application State
-     * Stores live telemetry from NWS, Open-Meteo & NOAA CO-OPS alongside manual override values.
+     * Stores live telemetry, 48h hourly forecasts, NWS coastal alerts, MLLW tide depth, and manual override values.
      */
     const state = {
       mode: 'live', // 'live' | 'manual'
+      forecastOffsetHours: 0, // 0..48 hours ahead when in Live / Plan mode
       liveFetched: false,
       lastUpdated: null,
       activeAbortController: null,
@@ -426,6 +744,8 @@
         windDir: 'NE',
         windDegrees: 45,
         airTemp: 68,
+        cloudCover: 25,
+        precipProb: 10,
         shortForecast: 'Partly Sunny',
         waterTemp: 68.0,
         waterTemp24hDelta: 0.0,
@@ -437,6 +757,7 @@
         waterClarity: 'Gin Clear / Green',
         clarityUserSet: false,
         tideStage: 'Incoming Flood',
+        tideHeight: 1.0,
         nextTideText: 'Calculating pass tide...',
         tideList: [],
         tideCurve: [],
@@ -445,7 +766,12 @@
         surfacePressure: 1018,
         pressureDelta6h: 0.0,
         frontTrend: 'Stabilizing / Warming',
-        sunsetTime: null,
+        dailySun: [],
+        hourlyWeather: [],
+        hourlyMarine: [],
+        alerts: [],
+        hasRipCurrentAlert: false,
+        hasMarineAlert: false,
         next90Outlook: 'Holding Steady',
         next90Detail: 'Conditions holding steady over the next 90 minutes.',
         dataWarning: null
@@ -454,10 +780,13 @@
         windSpeed: 10,
         windDir: 'NE',
         tideStage: 'Incoming Flood',
+        tideHeight: 0.9,
         waterTemp: 68.0,
         waveHeight: 1.5,
         waterClarity: 'Gin Clear / Green',
         timeOfDay: 'Dawn / Morning',
+        cloudCover: 15,
+        precipProb: 10,
         frontTrend: 'Stabilizing / Warming',
         next90Outlook: 'Holding Steady'
       }
@@ -467,6 +796,56 @@
       N: 180, NE: 225, E: 270, SE: 315,
       S: 0, SW: 45, W: 90, NW: 135
     };
+
+    /**
+     * Night Vision / Dark Mode helpers (auto-dims after sunset unless user sets an explicit preference)
+     */
+    function applyTheme(isDark, persist = false) {
+      const root = document.documentElement;
+      if (isDark) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+      const moon = document.getElementById('themeIconMoon');
+      const sun = document.getElementById('themeIconSun');
+      const lbl = document.getElementById('themeBtnLabel');
+      if (moon && sun && lbl) {
+        if (isDark) {
+          moon.classList.add('hidden');
+          sun.classList.remove('hidden');
+          lbl.textContent = 'Day';
+        } else {
+          sun.classList.add('hidden');
+          moon.classList.remove('hidden');
+          lbl.textContent = 'Night';
+        }
+      }
+      if (persist) {
+        try {
+          localStorage.setItem('ami_advisor_theme', isDark ? 'dark' : 'light');
+        } catch (e) {
+          // Ignore storage errors in sandboxed iframes
+        }
+      }
+    }
+
+    function initTheme() {
+      let saved = null;
+      try {
+        saved = localStorage.getItem('ami_advisor_theme');
+      } catch (e) {
+        saved = null;
+      }
+      if (saved === 'dark' || saved === 'light') {
+        applyTheme(saved === 'dark', false);
+      } else {
+        // Auto-enable Night Vision after sunset or before sunrise
+        const hr = new Date().getHours();
+        const isNightNow = hr >= 18 || hr < 6;
+        applyTheme(isNightNow, false);
+      }
+    }
 
     /**
      * Fetch wrapper with strict AbortController timeout so slow APIs never hang the UI
@@ -511,44 +890,56 @@
     }
 
     /**
-     * Get today's Anna Maria Island sunset Date object (uses Open-Meteo sunset if loaded, or ~5:38 PM Dec fallback)
+     * Local YYYY-MM-DD key helper
      */
-    function getTodaySunset() {
-      if (state.liveData.sunsetTime instanceof Date && !isNaN(state.liveData.sunsetTime)) {
-        return state.liveData.sunsetTime;
-      }
-      const now = new Date();
-      return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 17, 38, 0);
+    function toLocalDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
     }
 
     /**
-     * Determine current local time-of-day fishing window bucket, accounting for sunset within 90 mins
+     * Return { sunrise, sunset } Date objects for any target date (falls back to Dec AMI ~7:12a / ~5:38p)
      */
-    function getCurrentTimeBucket() {
-      const now = new Date();
-      const sunset = getTodaySunset();
-      const minsToSunset = (sunset - now) / 60000;
+    function getSunTimesForDate(dateObj = new Date()) {
+      const key = toLocalDateKey(dateObj);
+      const match = (state.liveData.dailySun || []).find(s => s.dateKey === key);
+      if (match && match.sunrise && match.sunset) {
+        return { sunrise: match.sunrise, sunset: match.sunset };
+      }
+      return {
+        sunrise: new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 7, 12, 0),
+        sunset: new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 17, 38, 0)
+      };
+    }
+
+    /**
+     * Determine fishing time-of-day bucket for any Date, factoring sunset within 90 minutes
+     */
+    function getTimeBucketForDate(dateObj = new Date()) {
+      const { sunrise, sunset } = getSunTimesForDate(dateObj);
+      const minsToSunset = (sunset - dateObj) / 60000;
 
       if (minsToSunset <= 90 && minsToSunset >= -35) {
         return 'Dusk / Sunset';
       }
-      if (minsToSunset < -35) {
+      if (minsToSunset < -35 || dateObj < new Date(sunrise.getTime() - 45 * 60000)) {
         return 'Evening / Night';
       }
 
-      const hr = now.getHours();
+      const hr = dateObj.getHours();
       if (hr >= 5 && hr < 10) return 'Dawn / Morning';
       if (hr >= 10 && hr < 14) return 'Midday';
       return 'Afternoon';
     }
 
     /**
-     * Compute the Next-90-Minute Session Trajectory (sunset/lights, tide turnaround, or afternoon warm-up)
+     * Compute the Next-90-Minute Session Trajectory for any reference time
      */
-    function computeNext90MinOutlook(tideList, windSpeed, windDir, upcomingWindSpeed) {
-      const now = new Date();
-      const sunset = getTodaySunset();
-      const minsToSunset = Math.round((sunset - now) / 60000);
+    function computeNext90MinOutlook(tideList, windSpeed, windDir, upcomingWindSpeed, refTime = new Date(), cloudCover = 25) {
+      const { sunset } = getSunTimesForDate(refTime);
+      const minsToSunset = Math.round((sunset - refTime) / 60000);
 
       if (minsToSunset > 0 && minsToSunset <= 90) {
         return {
@@ -559,18 +950,18 @@
       if (minsToSunset <= 0 && minsToSunset >= -35) {
         return {
           code: 'Dusk / Lights Firing Soon',
-          detail: `Dusk right now — dock & bridge shadow lines are turning on for snook, trout & drum.`
+          detail: `Dusk transition — dock & bridge shadow lines turn on for snook, trout & drum.`
         };
       }
 
       if (Array.isArray(tideList) && tideList.length > 0) {
         const sorted = [...tideList].sort((a, b) => a.time - b.time);
-        const nextEv = sorted.find(ev => ev.time > now);
-        const prevEv = [...sorted].reverse().find(ev => ev.time <= now);
+        const nextEv = sorted.find(ev => ev.time > refTime);
+        const prevEv = [...sorted].reverse().find(ev => ev.time <= refTime);
         if (nextEv) {
-          const minsToNext = Math.round((nextEv.time - now) / 60000);
-          if (prevEv && (now - prevEv.time) / 60000 <= 45 && minsToNext > 45) {
-            const minsUntilFlow = Math.max(5, Math.round(45 - (now - prevEv.time) / 60000));
+          const minsToNext = Math.round((nextEv.time - refTime) / 60000);
+          if (prevEv && (refTime - prevEv.time) / 60000 <= 45 && minsToNext > 45) {
+            const minsUntilFlow = Math.max(5, Math.round(45 - (refTime - prevEv.time) / 60000));
             return {
               code: 'Tide Accelerating Soon',
               detail: `Slack ending in ~${minsUntilFlow}m — pass & groin current will build strongly during your session.`
@@ -593,11 +984,11 @@
         };
       }
 
-      const hr = now.getHours() + now.getMinutes() / 60;
-      if (hr >= 12.5 && hr <= 15.5) {
+      const hr = refTime.getHours() + refTime.getMinutes() / 60;
+      if (hr >= 12.5 && hr <= 15.5 && cloudCover <= 55) {
         return {
           code: 'Afternoon Sun Warming',
-          detail: 'Peak solar heating over the next 90 mins warms shallow grass flats 2–4°F faster.'
+          detail: 'Sunny afternoon heating over the next 90 mins warms shallow grass flats 2–4°F faster.'
         };
       }
 
@@ -605,6 +996,46 @@
         code: 'Holding Steady',
         detail: 'Light, tide flow, and wind remain steady across the next 90 minutes.'
       };
+    }
+
+    /**
+     * Interpolate MLLW tide height (ft) at any given Date using the 6-min curve, Hi/Lo list, or fallback sine wave
+     */
+    function getTideHeightAtTime(refTime = new Date()) {
+      const tMs = refTime.getTime();
+      const curve = state.liveData.tideCurve || [];
+      if (curve.length >= 2) {
+        let bestIdx = 0;
+        let bestDiff = Infinity;
+        for (let i = 0; i < curve.length; i++) {
+          const diff = Math.abs(curve[i].time.getTime() - tMs);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestIdx = i;
+          }
+        }
+        if (bestDiff <= 2 * 3600 * 1000) {
+          return Number(curve[bestIdx].height.toFixed(1));
+        }
+      }
+
+      const list = state.liveData.tideList || [];
+      if (list.length >= 2) {
+        const sorted = [...list].sort((a, b) => a.time - b.time);
+        const nextEv = sorted.find(ev => ev.time.getTime() > tMs);
+        const prevEv = [...sorted].reverse().find(ev => ev.time.getTime() <= tMs);
+        if (prevEv && nextEv) {
+          const span = Math.max(1, nextEv.time.getTime() - prevEv.time.getTime());
+          const frac = (tMs - prevEv.time.getTime()) / span;
+          const cosBlend = (1 - Math.cos(frac * Math.PI)) / 2;
+          const h = prevEv.height + (nextEv.height - prevEv.height) * cosBlend;
+          return Number(h.toFixed(1));
+        }
+      }
+
+      // Synthetic fallback
+      const minsOfDay = refTime.getHours() * 60 + refTime.getMinutes();
+      return Number((0.95 + 1.15 * Math.sin(((minsOfDay - 180) / 745) * 2 * Math.PI)).toFixed(1));
     }
 
     /**
@@ -639,8 +1070,7 @@
     }
 
     /**
-     * Fetch live telemetry from NWS, Open-Meteo (with 24h past & sunset look-ahead), and NOAA CO-OPS
-     * with strict 5-second timeouts so it never hangs.
+     * Fetch live telemetry + 48h hourly forecasts + NWS active coastal alerts + NOAA 72h tides
      */
     async function fetchLiveConditions() {
       const refreshIcon = document.getElementById('refreshIcon');
@@ -654,9 +1084,9 @@
       let upcomingWindSpeed = null;
 
       try {
-        // 1A. Open-Meteo Historical + Look-Ahead
+        // 1A. Open-Meteo 24h Historical + 72h Forecast (Wind, Temp, Pressure, Clouds, Rain, Sunrise/Sunset)
         try {
-          const omTrendUrl = 'https://api.open-meteo.com/v1/forecast?latitude=27.467&longitude=-82.699&current=temperature_2m,wind_speed_10m,wind_direction_10m,surface_pressure&hourly=wind_speed_10m,surface_pressure&daily=sunset&past_days=1&forecast_days=2&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FNew_York';
+          const omTrendUrl = 'https://api.open-meteo.com/v1/forecast?latitude=27.467&longitude=-82.699&current=temperature_2m,wind_speed_10m,wind_direction_10m,surface_pressure,cloud_cover,precipitation_probability&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,surface_pressure,cloud_cover,precipitation_probability&daily=sunrise,sunset&past_days=1&forecast_days=3&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FNew_York';
           const omRes = await fetchWithTimeout(omTrendUrl, {}, 5000);
           if (omRes.ok) {
             const omJson = await omRes.json();
@@ -667,40 +1097,71 @@
               state.liveData.windDir = card;
               state.liveData.windDegrees = DIR_TO_DEG[card] ?? 45;
               state.liveData.airTemp = Math.round(cur.temperature_2m ?? 68);
-              state.liveData.shortForecast = 'Coastal Live';
+              state.liveData.cloudCover = Math.round(cur.cloud_cover ?? 25);
+              state.liveData.precipProb = Math.round(cur.precipitation_probability ?? 10);
+              state.liveData.shortForecast = state.liveData.cloudCover <= 30
+                ? 'Sunny / Clear'
+                : state.liveData.cloudCover <= 65
+                  ? 'Partly Cloudy'
+                  : 'Mostly Cloudy';
               if (typeof cur.surface_pressure === 'number') {
                 state.liveData.surfacePressure = Math.round(cur.surface_pressure);
               }
               weatherOk = true;
             }
 
-            const dailySunsets = omJson?.daily?.sunset;
-            if (Array.isArray(dailySunsets) && dailySunsets.length >= 2) {
-              const parsedSunset = new Date(dailySunsets[1]);
-              if (!isNaN(parsedSunset)) {
-                state.liveData.sunsetTime = parsedSunset;
-              }
+            // Parse daily sunrise/sunset array
+            const dTimes = omJson?.daily?.time;
+            const dRise = omJson?.daily?.sunrise;
+            const dSet = omJson?.daily?.sunset;
+            if (Array.isArray(dTimes) && Array.isArray(dRise) && Array.isArray(dSet)) {
+              state.liveData.dailySun = dTimes.map((dateKey, i) => ({
+                dateKey,
+                sunrise: new Date(dRise[i]),
+                sunset: new Date(dSet[i])
+              })).filter(item => !isNaN(item.sunrise) && !isNaN(item.sunset));
             }
 
+            // Store full hourly weather array for 48h scrubber + pressure trend
             const hTimes = omJson?.hourly?.time;
-            const hPress = omJson?.hourly?.surface_pressure;
-            const hWind = omJson?.hourly?.wind_speed_10m;
-            if (Array.isArray(hTimes) && Array.isArray(hPress)) {
+            if (Array.isArray(hTimes)) {
+              const hTemp = omJson.hourly.temperature_2m || [];
+              const hWind = omJson.hourly.wind_speed_10m || [];
+              const hDir = omJson.hourly.wind_direction_10m || [];
+              const hPress = omJson.hourly.surface_pressure || [];
+              const hCloud = omJson.hourly.cloud_cover || [];
+              const hPrecip = omJson.hourly.precipitation_probability || [];
+
+              state.liveData.hourlyWeather = hTimes.map((tStr, i) => ({
+                time: new Date(tStr),
+                airTemp: Math.round(hTemp[i] ?? 68),
+                windSpeed: Math.round(hWind[i] ?? 9),
+                windDir: degToCardinal(hDir[i]),
+                pressure: Math.round(hPress[i] ?? 1018),
+                cloudCover: Math.round(hCloud[i] ?? 25),
+                precipProb: Math.round(hPrecip[i] ?? 10)
+              })).filter(pt => !isNaN(pt.time));
+
               const nowMs = Date.now();
               let curIdx = -1;
               let bestDiff = Infinity;
-              hTimes.forEach((tStr, i) => {
-                const diff = Math.abs(new Date(tStr).getTime() - nowMs);
+              state.liveData.hourlyWeather.forEach((pt, i) => {
+                const diff = Math.abs(pt.time.getTime() - nowMs);
                 if (diff < bestDiff) {
                   bestDiff = diff;
                   curIdx = i;
                 }
               });
-              if (curIdx >= 6 && typeof hPress[curIdx] === 'number' && typeof hPress[curIdx - 6] === 'number') {
-                state.liveData.pressureDelta6h = Number((hPress[curIdx] - hPress[curIdx - 6]).toFixed(1));
+              if (curIdx >= 6) {
+                state.liveData.pressureDelta6h = Number(
+                  (state.liveData.hourlyWeather[curIdx].pressure - state.liveData.hourlyWeather[curIdx - 6].pressure).toFixed(1)
+                );
               }
-              if (curIdx >= 0 && Array.isArray(hWind) && curIdx + 2 < hWind.length) {
-                upcomingWindSpeed = Math.round(Math.max(hWind[curIdx + 1] || 0, hWind[curIdx + 2] || 0));
+              if (curIdx >= 0 && curIdx + 2 < state.liveData.hourlyWeather.length) {
+                upcomingWindSpeed = Math.max(
+                  state.liveData.hourlyWeather[curIdx + 1].windSpeed,
+                  state.liveData.hourlyWeather[curIdx + 2].windSpeed
+                );
               }
             }
           }
@@ -708,7 +1169,7 @@
           console.warn('Open-Meteo trend fetch skipped:', omErr);
         }
 
-        // 1B. NWS Tampa Bay Gridpoint (TBW 67,79)
+        // 1B. NWS Tampa Bay Gridpoint (TBW 67,79) for official live wind/sky text
         try {
           const nwsRes = await fetchWithTimeout(
             'https://api.weather.gov/gridpoints/TBW/67,79/forecast/hourly',
@@ -720,7 +1181,7 @@
             const period = nwsJson?.properties?.periods?.[0];
             if (period) {
               const matches = String(period.windSpeed).match(/\d+/g);
-              let spd = 9;
+              let spd = state.liveData.windSpeed;
               if (matches && matches.length > 0) {
                 spd = matches.length > 1
                   ? Math.round((parseInt(matches[0], 10) + parseInt(matches[1], 10)) / 2)
@@ -731,7 +1192,10 @@
               state.liveData.windDir = normDir;
               state.liveData.windDegrees = DIR_TO_DEG[normDir] ?? 45;
               state.liveData.airTemp = period.temperature ?? state.liveData.airTemp;
-              state.liveData.shortForecast = period.shortForecast || 'Partly Sunny';
+              state.liveData.shortForecast = period.shortForecast || state.liveData.shortForecast;
+              if (period.probabilityOfPrecipitation && typeof period.probabilityOfPrecipitation.value === 'number') {
+                state.liveData.precipProb = period.probabilityOfPrecipitation.value;
+              }
               weatherOk = true;
             }
           }
@@ -739,11 +1203,40 @@
           console.warn('NWS gridpoint timeout/error:', err);
         }
 
+        // 1C. Live NWS Active Coastal Alerts (Rip Current Statements, Small Craft Advisories, etc.)
+        try {
+          const alertRes = await fetchWithTimeout(
+            'https://api.weather.gov/alerts/active?point=27.467,-82.699',
+            { headers: { 'Accept': 'application/geo+json' } },
+            5000
+          );
+          if (alertRes.ok) {
+            const alertJson = await alertRes.json();
+            const feats = Array.isArray(alertJson?.features) ? alertJson.features : [];
+            const nowMs = Date.now();
+            const parsedAlerts = feats.map(f => {
+              const p = f?.properties || {};
+              return {
+                event: p.event || 'Coastal Advisory',
+                headline: p.headline || p.event || 'NWS Coastal Alert',
+                severity: p.severity || 'Moderate',
+                expires: p.expires ? new Date(p.expires) : null
+              };
+            }).filter(a => !a.expires || a.expires.getTime() > nowMs);
+
+            state.liveData.alerts = parsedAlerts;
+            state.liveData.hasRipCurrentAlert = parsedAlerts.some(a => /rip current|high surf|coastal flood|beach hazard/i.test(a.event));
+            state.liveData.hasMarineAlert = parsedAlerts.some(a => /small craft|marine|gale|storm|wind/i.test(a.event));
+          }
+        } catch (alErr) {
+          console.warn('NWS alerts fetch skipped:', alErr);
+        }
+
         if (!weatherOk) {
           warnings.push('Live wind/air offline (using 9 mph NE baseline)');
         }
 
-        // 2. Water Temperature & Gulf Wave Action
+        // 2. Water Temperature & 48h Gulf Wave Action
         const waterStations = [
           { id: '8726384', name: 'Port Manatee (8726384)' },
           { id: '8726520', name: 'St. Petersburg (8726520)' }
@@ -776,7 +1269,7 @@
 
         try {
           const marRes = await fetchWithTimeout(
-            'https://marine-api.open-meteo.com/v1/marine?latitude=27.47&longitude=-82.72&current=sea_surface_temperature,wave_height,wave_period&hourly=wave_height&past_days=1&forecast_days=1&temperature_unit=fahrenheit&length_unit=inch',
+            'https://marine-api.open-meteo.com/v1/marine?latitude=27.47&longitude=-82.72&current=sea_surface_temperature,wave_height,wave_period&hourly=wave_height,wave_period&past_days=1&forecast_days=3&temperature_unit=fahrenheit&length_unit=inch',
             {},
             5000
           );
@@ -796,11 +1289,21 @@
                 state.liveData.waveSource = 'Open-Meteo Gulf Surf';
               }
             }
-            const hWaves = marJson?.hourly?.wave_height;
-            if (Array.isArray(hWaves) && hWaves.length > 0) {
-              const maxIn = Math.max(...hWaves.filter(v => typeof v === 'number'));
-              if (maxIn > 0) {
-                state.liveData.peakWave24h = Number((maxIn / 12).toFixed(1));
+            const mTimes = marJson?.hourly?.time;
+            const mWaves = marJson?.hourly?.wave_height || [];
+            const mPeriods = marJson?.hourly?.wave_period || [];
+            if (Array.isArray(mTimes) && mTimes.length > 0) {
+              state.liveData.hourlyMarine = mTimes.map((tStr, i) => ({
+                time: new Date(tStr),
+                waveHeight: typeof mWaves[i] === 'number' ? Math.max(0.3, Number((mWaves[i] / 12).toFixed(1))) : 1.5,
+                wavePeriod: Math.round(mPeriods[i] ?? 6)
+              })).filter(pt => !isNaN(pt.time));
+
+              const past24Waves = state.liveData.hourlyMarine
+                .filter(pt => pt.time.getTime() <= Date.now())
+                .map(pt => pt.waveHeight);
+              if (past24Waves.length > 0) {
+                state.liveData.peakWave24h = Math.max(...past24Waves);
               }
             }
           }
@@ -822,12 +1325,12 @@
           state.liveData.frontTrend = 'Stabilizing / Warming';
         }
 
-        // 3. Tides: Primary 8726243 (Bradenton Beach Hi/Lo) + Secondary 8726520 (St. Pete 6-min Harmonic)
+        // 3. Tides (72h window for 48h scrubber): Primary 8726243 Hi/Lo + Secondary 8726520 6-min Harmonic
         const today = new Date();
         const yesterday = new Date(today.getTime() - 24 * 3600 * 1000);
-        const tomorrow = new Date(today.getTime() + 48 * 3600 * 1000);
+        const plus3Days = new Date(today.getTime() + 72 * 3600 * 1000);
         const beginDate = formatNoaaDate(yesterday);
-        const endDate = formatNoaaDate(tomorrow);
+        const endDate = formatNoaaDate(plus3Days);
 
         let primaryHilo = null;
         let harmonicData = { hilo: [], curve: [] };
@@ -869,8 +1372,9 @@
           state.liveData.tideSourceLabel = harmonicData.curve.length > 0
             ? 'Live 8726243 + 8726520 Curve'
             : 'Live NOAA 8726243 (Hi/Lo)';
-          const tideSummary = analyzeTides(primaryHilo);
+          const tideSummary = analyzeTides(primaryHilo, new Date());
           state.liveData.tideStage = tideSummary.stage;
+          state.liveData.tideHeight = tideSummary.height;
           state.liveData.nextTideText = tideSummary.nextText;
           tideOk = true;
         } else if (harmonicData.hilo && harmonicData.hilo.length > 0) {
@@ -878,13 +1382,15 @@
           state.liveData.tideCurve = harmonicData.curve;
           state.liveData.tideIsLive = true;
           state.liveData.tideSourceLabel = 'Live 8726520 Harmonic Offset';
-          const tideSummary = analyzeTides(harmonicData.hilo);
+          const tideSummary = analyzeTides(harmonicData.hilo, new Date());
           state.liveData.tideStage = tideSummary.stage;
+          state.liveData.tideHeight = tideSummary.height;
           state.liveData.nextTideText = tideSummary.nextText;
           tideOk = true;
         }
 
         if (!tideOk) {
+          state.liveData.tideHeight = getTideHeightAtTime(new Date());
           warnings.push('Live NOAA tides offline (using simulated curve)');
         }
 
@@ -892,7 +1398,9 @@
           state.liveData.tideList,
           state.liveData.windSpeed,
           state.liveData.windDir,
-          upcomingWindSpeed
+          upcomingWindSpeed,
+          new Date(),
+          state.liveData.cloudCover
         );
         state.liveData.next90Outlook = outlook90.code;
         state.liveData.next90Detail = outlook90.detail;
@@ -910,10 +1418,13 @@
           state.manualData.windSpeed = state.liveData.windSpeed;
           state.manualData.windDir = state.liveData.windDir;
           state.manualData.tideStage = state.liveData.tideStage;
+          state.manualData.tideHeight = state.liveData.tideHeight;
           state.manualData.waterTemp = state.liveData.waterTemp;
           state.manualData.waveHeight = state.liveData.waveHeight;
           state.manualData.waterClarity = state.liveData.waterClarity;
-          state.manualData.timeOfDay = getCurrentTimeBucket();
+          state.manualData.timeOfDay = getTimeBucketForDate(new Date());
+          state.manualData.cloudCover = state.liveData.cloudCover;
+          state.manualData.precipProb = state.liveData.precipProb;
           state.manualData.frontTrend = state.liveData.frontTrend;
           state.manualData.next90Outlook = state.liveData.next90Outlook;
           syncManualInputsFromState();
@@ -930,19 +1441,157 @@
     }
 
     /**
+     * Build the condition snapshot for Live Now (offset=0) or any scrubbed future hour (+1h..+48h)
+     */
+    function getProjectedLiveConditions(offsetHours) {
+      const targetTime = new Date(Date.now() + offsetHours * 3600 * 1000);
+      if (offsetHours === 0) {
+        return {
+          targetTime,
+          windSpeed: state.liveData.windSpeed,
+          windDir: state.liveData.windDir,
+          airTemp: state.liveData.airTemp,
+          cloudCover: state.liveData.cloudCover,
+          precipProb: state.liveData.precipProb,
+          shortForecast: state.liveData.shortForecast,
+          tideStage: state.liveData.tideStage,
+          tideHeight: state.liveData.tideHeight,
+          nextTideText: state.liveData.nextTideText,
+          waterTemp: state.liveData.waterTemp,
+          waveHeight: state.liveData.waveHeight,
+          wavePeriod: state.liveData.wavePeriod,
+          waterClarity: state.liveData.waterClarity,
+          timeOfDay: getTimeBucketForDate(targetTime),
+          surfacePressure: state.liveData.surfacePressure,
+          pressureDelta6h: state.liveData.pressureDelta6h,
+          frontTrend: state.liveData.frontTrend,
+          next90Outlook: state.liveData.next90Outlook,
+          next90Detail: state.liveData.next90Detail,
+          hasRipCurrentAlert: state.liveData.hasRipCurrentAlert,
+          hasMarineAlert: state.liveData.hasMarineAlert
+        };
+      }
+
+      // Lookup nearest hourly weather point
+      let wPt = null;
+      let wIdx = -1;
+      const hw = state.liveData.hourlyWeather || [];
+      if (hw.length > 0) {
+        let bestDiff = Infinity;
+        hw.forEach((pt, idx) => {
+          const d = Math.abs(pt.time.getTime() - targetTime.getTime());
+          if (d < bestDiff) {
+            bestDiff = d;
+            wPt = pt;
+            wIdx = idx;
+          }
+        });
+      }
+
+      // Lookup nearest hourly marine wave point
+      let mPt = null;
+      const hm = state.liveData.hourlyMarine || [];
+      if (hm.length > 0) {
+        let bestDiff = Infinity;
+        hm.forEach(pt => {
+          const d = Math.abs(pt.time.getTime() - targetTime.getTime());
+          if (d < bestDiff) {
+            bestDiff = d;
+            mPt = pt;
+          }
+        });
+      }
+
+      const windSpeed = wPt ? wPt.windSpeed : state.liveData.windSpeed;
+      const windDir = wPt ? wPt.windDir : state.liveData.windDir;
+      const airTemp = wPt ? wPt.airTemp : state.liveData.airTemp;
+      const cloudCover = wPt ? wPt.cloudCover : state.liveData.cloudCover;
+      const precipProb = wPt ? wPt.precipProb : state.liveData.precipProb;
+      const surfacePressure = wPt ? wPt.pressure : state.liveData.surfacePressure;
+      const pressureDelta6h = (wIdx >= 6 && hw[wIdx] && hw[wIdx - 6])
+        ? Number((hw[wIdx].pressure - hw[wIdx - 6].pressure).toFixed(1))
+        : state.liveData.pressureDelta6h;
+      const upcomingWind = (wIdx >= 0 && wIdx + 2 < hw.length)
+        ? Math.max(hw[wIdx + 1].windSpeed, hw[wIdx + 2].windSpeed)
+        : null;
+
+      const waveHeight = mPt ? mPt.waveHeight : state.liveData.waveHeight;
+      const wavePeriod = mPt ? mPt.wavePeriod : state.liveData.wavePeriod;
+      const tideSummary = analyzeTides(state.liveData.tideList, targetTime);
+      const waterClarity = estimateClarityFromTelemetry(waveHeight, windDir, windSpeed, tideSummary.stage);
+
+      let frontTrend = 'Stabilizing / Warming';
+      if (pressureDelta6h <= -2.0) frontTrend = 'Pre-Front Falling Pressure';
+      else if (pressureDelta6h >= 2.2 || waveHeight >= 3.5) frontTrend = 'Day-1 Post-Front Shock';
+
+      const outlook = computeNext90MinOutlook(
+        state.liveData.tideList,
+        windSpeed,
+        windDir,
+        upcomingWind,
+        targetTime,
+        cloudCover
+      );
+
+      // Check whether any active NWS alert is still valid at targetTime
+      const targetMs = targetTime.getTime();
+      const validAlerts = (state.liveData.alerts || []).filter(a => !a.expires || a.expires.getTime() > targetMs);
+      const hasRip = validAlerts.some(a => /rip current|high surf|coastal flood|beach hazard/i.test(a.event));
+      const hasMar = validAlerts.some(a => /small craft|marine|gale|storm|wind/i.test(a.event));
+
+      const shortForecast = precipProb >= 60
+        ? 'Likely Showers'
+        : cloudCover <= 30
+          ? 'Sunny / Clear'
+          : cloudCover <= 65
+            ? 'Partly Cloudy'
+            : 'Overcast';
+
+      return {
+        targetTime,
+        windSpeed,
+        windDir,
+        airTemp,
+        cloudCover,
+        precipProb,
+        shortForecast,
+        tideStage: tideSummary.stage,
+        tideHeight: tideSummary.height,
+        nextTideText: tideSummary.nextText,
+        waterTemp: state.liveData.waterTemp,
+        waveHeight,
+        wavePeriod,
+        waterClarity,
+        timeOfDay: getTimeBucketForDate(targetTime),
+        surfacePressure,
+        pressureDelta6h,
+        frontTrend,
+        next90Outlook: outlook.code,
+        next90Detail: outlook.detail,
+        hasRipCurrentAlert: hasRip,
+        hasMarineAlert: hasMar
+      };
+    }
+
+    /**
      * Tactical Scoring Engine
-     * Evaluates all 6 spots factoring current conditions, 24h front/barometer trend, and next-90-minute session outlook
+     * Evaluates all 6 spots factoring wind, surf, clarity, MLLW tide depth, clouds/rain, NWS alerts, 24h fronts & 90m outlook
      */
     function evaluateLocations(cond) {
       const windSpeed = Number(cond.windSpeed) || 0;
       const windDir = cond.windDir || 'NE';
       const tideStage = cond.tideStage || 'Incoming Flood';
+      const tideHeight = typeof cond.tideHeight === 'number' ? cond.tideHeight : 0.9;
       const waterTemp = Number(cond.waterTemp) || 68.0;
       const waveHeight = Number(cond.waveHeight) || 1.5;
       const waterClarity = cond.waterClarity || 'Gin Clear / Green';
       const timeOfDay = cond.timeOfDay || 'Dawn / Morning';
+      const cloudCover = typeof cond.cloudCover === 'number' ? cond.cloudCover : 25;
+      const precipProb = typeof cond.precipProb === 'number' ? cond.precipProb : 10;
       const frontTrend = cond.frontTrend || 'Stabilizing / Warming';
       const next90Outlook = cond.next90Outlook || 'Holding Steady';
+      const hasRipAlert = Boolean(cond.hasRipCurrentAlert);
+      const hasMarineAlert = Boolean(cond.hasMarineAlert);
 
       const isOnshore = ['W', 'NW', 'SW'].includes(windDir);
       const isOffshore = ['E', 'NE', 'SE'].includes(windDir);
@@ -951,6 +1600,11 @@
       const isEvening = timeOfDay === 'Evening / Night' || isDusk;
       const isMorning = timeOfDay === 'Dawn / Morning';
       const isAfternoon = timeOfDay === 'Afternoon' && !isDusk;
+      const isSunny = cloudCover <= 55 && precipProb < 50;
+      const isOvercast = cloudCover >= 70;
+      const isSunnyAfternoon = (isAfternoon || next90Outlook === 'Afternoon Sun Warming') && isSunny;
+      const isNegativeLow = tideHeight < 0.0;
+      const isHighFlood = tideHeight >= 1.8;
       const isCleanWater = waterClarity === 'Gin Clear / Green';
       const isLightEasterly = (windDir === 'E' || windDir === 'NE') && windSpeed >= 4 && windSpeed <= 15;
       const isNorthFamilyWind = ['N', 'NE', 'NW'].includes(windDir);
@@ -966,6 +1620,10 @@
       // 1. Cortez Beach (Open Sandy Trough)
       let beachScore = 76;
       const beachReasons = [];
+      if (hasRipAlert) {
+        beachScore -= 22;
+        beachReasons.push('Active NWS Rip Current / Surf Advisory — stay in shallow swash & beware strong longshore pull.');
+      }
       if (isLightEasterly) {
         beachScore += 8;
         beachReasons.push(`Light ${windDir} (${windSpeed} mph) tailwind boosts casting distance to outer sandbars & keeps the trough clean.`);
@@ -1004,30 +1662,34 @@
 
       if (isDusk) {
         beachScore -= 18;
-        beachReasons.push(`Sunset within 90 mins—unlit open beach loses sight-feeding light mid-session.`);
+        beachReasons.push('Sunset within 90 mins—unlit open beach loses sight-feeding light mid-session.');
       }
       if (isPostFrontShock) {
         beachScore -= 12;
-        beachReasons.push(`Day-1 post-front barometer spike & residual swell slow shallow surf pompano.`);
+        beachReasons.push('Day-1 post-front barometer spike & residual swell slow shallow surf pompano.');
       } else if (isPreFront) {
         beachScore += 6;
-        beachReasons.push(`Pre-front falling pressure triggers active surf feeding ahead of the front.`);
+        beachReasons.push('Pre-front falling pressure triggers active surf feeding ahead of the front.');
       }
       if (windsBuildingSoon) {
         beachScore -= 10;
-        beachReasons.push(`Winds forecast to build over the next 90 mins.`);
+        beachReasons.push('Winds forecast to build over the next 90 mins.');
       }
       beachScore = Math.max(15, Math.min(98, beachScore));
 
       // 2. Cortez Beach Rock Groins
       let groinScore = 72;
       const groinReasons = [];
+      if (hasRipAlert) {
+        groinScore -= 28;
+        groinReasons.push('Active NWS Rip Current / Surf Advisory — hazardous wave wash & rip currents hug the rock groins.');
+      }
       if (isMovingTide) {
         groinScore += 16;
         groinReasons.push(`${tideStage} sweeps crabs & shrimp past barnacle-covered groin boulders.`);
       } else if (tideAcceleratingSoon) {
         groinScore += 10;
-        groinReasons.push(`Slack ending within ~55m—arrive now to catch the first current push wrapping around the groin boulders.`);
+        groinReasons.push('Slack ending within ~55m—arrive now to catch the first current push wrapping around the groin boulders.');
       } else {
         groinScore -= 16;
         groinReasons.push(`${tideStage} slows current around the rocks; bite is best once water moves.`);
@@ -1050,7 +1712,7 @@
       }
       if (isDusk || timeOfDay === 'Evening / Night') {
         groinScore -= 20;
-        groinReasons.push(`Unlit rock boulders become hazardous footing & snag-heavy as daylight fades.`);
+        groinReasons.push('Unlit rock boulders become hazardous footing & snag-heavy as daylight fades.');
       }
       groinScore = Math.max(15, Math.min(97, groinScore));
 
@@ -1062,15 +1724,23 @@
         passReasons.push(`${tideStage} drives strong current through the pass, activating bridge shadow lines & piling eddies.`);
       } else if (tideAcceleratingSoon) {
         passScore += 12;
-        passReasons.push(`Slack tide ending within ~55m—great 90-minute window as pass current accelerates.`);
+        passReasons.push('Slack tide ending within ~55m—great 90-minute window as pass current accelerates.');
       } else {
         passScore -= 22;
         passReasons.push(`${tideStage} stalls pass current—switch to vertical dock pilings until flow resumes.`);
       }
 
+      if (isNegativeLow) {
+        passScore += 10;
+        passReasons.push(`Negative low water (${tideHeight.toFixed(1)} ft MLLW) flushes bait & gamefish off drained flats into deep pass channels!`);
+      }
+      if (hasMarineAlert) {
+        passScore -= 10;
+        passReasons.push('Active NWS Marine / Small Craft Advisory — expect extra inlet chop.');
+      }
       if (goingSlackSoon && isMovingTide) {
         passScore -= 10;
-        passReasons.push(`Pass current eases toward slack within ~50m—fish the initial drift right away.`);
+        passReasons.push('Pass current eases toward slack within ~50m—fish the initial drift right away.');
       }
 
       if (windDir === 'NW' && windSpeed >= 15 && tideStage === 'Outgoing Ebb') {
@@ -1083,15 +1753,15 @@
 
       if (isDusk && (isMovingTide || tideAcceleratingSoon) && waterTemp >= 64.0) {
         passScore += 18;
-        passReasons.push(`Sunset within 90 mins—bridge shadow lines fire up at dusk for snook (C&R), redfish & black drum!`);
+        passReasons.push('Sunset within 90 mins—bridge shadow lines fire up at dusk for snook (C&R), redfish & black drum!');
       } else if (isEvening && isMovingTide && waterTemp >= 64.5) {
         passScore += 14;
-        passReasons.push(`Prime evening bridge shadow-line window for snook (C&R), redfish & black drum.`);
+        passReasons.push('Prime evening bridge shadow-line window for snook (C&R), redfish & black drum.');
       }
 
       if (isPreFront) {
         passScore += 8;
-        passReasons.push(`Pre-front falling pressure stimulates aggressive inlet feeding.`);
+        passReasons.push('Pre-front falling pressure stimulates aggressive inlet feeding.');
       }
       if (waterTemp < 63.5) {
         passScore -= 12;
@@ -1111,18 +1781,22 @@
         pierReasons.push(`${tideStage} moves bait along deeper ICW pilings & pier shadow lines.`);
       } else if (tideAcceleratingSoon) {
         pierScore += 8;
-        pierReasons.push(`Current building soon along the outer ICW pier pilings.`);
+        pierReasons.push('Current building soon along the outer ICW pier pilings.');
       } else {
         pierScore -= 4;
         pierReasons.push(`Gentle ${tideStage} favors vertical piling drops with live shrimp.`);
       }
 
+      if (isNegativeLow) {
+        pierScore += 8;
+        pierReasons.push(`Low water (${tideHeight.toFixed(1)} ft MLLW) pulls trout & drum into the deeper ICW edge off the pier.`);
+      }
       if (isDusk) {
         pierScore += 18;
-        pierReasons.push(`Sunset within 90 mins—overhead pier lights switch on at dusk, drawing trout, snapper & snook right to you!`);
+        pierReasons.push('Sunset within 90 mins—overhead pier lights switch on at dusk, drawing trout, snapper & snook right to you!');
       } else if (isEvening) {
         pierScore += 14;
-        pierReasons.push(`Pier lights draw glass minnows, spotted seatrout, mangrove snapper & snook after dark.`);
+        pierReasons.push('Pier lights draw glass minnows, spotted seatrout, mangrove snapper & snook after dark.');
       }
 
       if (isPostFrontShock || waterTemp < 66.0) {
@@ -1138,21 +1812,32 @@
         dockScore += 16;
         dockReasons.push(`Full wind shelter from ${windDir} (${windSpeed} mph) blow—calm, comfortable fishing right off the dock.`);
       }
+      if (precipProb >= 60) {
+        dockScore += 6;
+        dockReasons.push(`Elevated rain chance (${precipProb}%) favors fishing right outside your rental for instant cover.`);
+      }
       if (!isMovingTide || goingSlackSoon) {
         dockScore += 10;
         dockReasons.push(`During ${goingSlackSoon ? 'approaching slack' : tideStage}, resident sheepshead & snapper still feed tight to barnacle pilings.`);
+      }
+      if (isHighFlood) {
+        dockScore += 8;
+        dockReasons.push(`High tide (+${tideHeight.toFixed(1)} ft MLLW) floods pilings & shorelines, bringing redfish & sheepshead tight to cover.`);
+      } else if (tideHeight < -0.3) {
+        dockScore -= 6;
+        dockReasons.push(`Very low tide (${tideHeight.toFixed(1)} ft MLLW) thins shallow dock edges—cast toward deeper canal center.`);
       }
       if (isPostFrontShock || waterTemp < 66.5) {
         dockScore += 14;
         dockReasons.push(`Post-front shock / ${waterTemp.toFixed(1)}°F bay temps keep sheepshead, black drum & snapper tight to residential pilings.`);
       }
-      if (isAfternoon || next90Outlook === 'Afternoon Sun Warming') {
+      if (isSunnyAfternoon) {
         dockScore += 8;
-        dockReasons.push(`Afternoon sun warms dark shallow bay mud/grass edges 2–4°F faster—prime for trout, redfish & flounder.`);
+        dockReasons.push('Sunny afternoon warms dark shallow bay mud/grass edges 2–4°F faster—prime for trout, redfish & flounder.');
       }
       if (isDusk) {
         dockScore += 6;
-        dockReasons.push(`Easy, safe transition into dusk right outside your door as dock lights come on.`);
+        dockReasons.push('Easy, safe transition into dusk right outside your door as dock lights come on.');
       }
       dockScore = Math.max(48, Math.min(98, dockScore));
 
@@ -1176,9 +1861,19 @@
         causewayReasons.push(`Light ${windSpeed} mph winds leave both North & South grass flats calm for wading.`);
       }
 
-      if ((isAfternoon || next90Outlook === 'Afternoon Sun Warming') && waterTemp >= 63.5 && !isPostFrontShock) {
+      if (tideHeight < -0.2) {
+        causewayScore -= 12;
+        causewayReasons.push(`Negative low tide (${tideHeight.toFixed(1)} ft MLLW) drains shallow grass flats—target deep sand potholes & bridge cuts only.`);
+      } else if (tideHeight >= 0.4 && tideHeight <= 1.7) {
+        causewayScore += 6;
+        causewayReasons.push(`Ideal ${tideHeight.toFixed(1)} ft depth over turtle grass & sandy potholes.`);
+      }
+
+      if (isSunnyAfternoon && waterTemp >= 63.5 && !isPostFrontShock) {
         causewayScore += 18;
-        causewayReasons.push(`Prime afternoon sun-warmed grass-flat & pothole window (shallows warm 2–4°F faster, firing up trout, redfish & flounder).`);
+        causewayReasons.push(`Sunny afternoon (${cloudCover}% clouds) warms shallow grass & potholes 2–4°F faster, firing up trout, redfish & flounder!`);
+      } else if (isAfternoon && isOvercast) {
+        causewayReasons.push(`Overcast skies (${cloudCover}% clouds) limit afternoon solar warming; work deeper grass drop-offs with darker lures.`);
       } else if (isMorning && waterTemp < 65.0) {
         causewayScore -= 14;
         causewayReasons.push(`Chilly morning shallows (~${(waterTemp - 2).toFixed(0)}°F); wait for afternoon sun or fish deeper dock pilings.`);
@@ -1186,15 +1881,15 @@
 
       if (isDusk || timeOfDay === 'Evening / Night') {
         causewayScore -= 22;
-        causewayReasons.push(`Sunset within 90 mins—wading unlit grass flats gets dark quickly; favor Bridge St. Pier or Longboat Pass.`);
+        causewayReasons.push('Sunset within 90 mins—wading unlit grass flats gets dark quickly; favor Bridge St. Pier or Longboat Pass.');
       }
 
       if (isPostFrontShock) {
         causewayScore -= 14;
-        causewayReasons.push(`Day-1 post-front barometric spike gives shallow-flat trout & reds lockjaw; target deep dock/pier pilings.`);
+        causewayReasons.push('Day-1 post-front barometric spike gives shallow-flat trout & reds lockjaw; target deep dock/pier pilings.');
       } else if (isPreFront) {
         causewayScore += 8;
-        causewayReasons.push(`Pre-front falling pressure triggers strong flats feeding on grass edges.`);
+        causewayReasons.push('Pre-front falling pressure triggers strong flats feeding on grass edges.');
       }
 
       if (isMovingTide) {
@@ -1208,24 +1903,26 @@
       }
       causewayScore = Math.max(20, Math.min(98, causewayScore));
 
-      // Dynamic Rig & Lure Color Tuning
-      const beachRig = isCleanWater
+      // Dynamic Rig & Lure Color Tuning (Clarity + Cloud Cover)
+      const useDarkContrast = waterClarity === 'Muddy / Churned' || isOvercast;
+
+      const beachRig = isCleanWater && !isOvercast
         ? '3/8–1/2 oz Goofy Jig (Pink/White or Yellow/Chartreuse) or Double-Drop Pompano Rig tipped with Sand Fleas / Electric Chicken Fishbites'
-        : 'Double-Drop Pompano Rig (2/0 circle hooks, 2 oz pyramid) loaded with Fresh Sand Fleas + Orange Crab Fishbites for scent';
+        : 'Double-Drop Pompano Rig (2/0 circle hooks, 2 oz pyramid) loaded with Fresh Sand Fleas + Orange Crab Fishbites (high contrast/scent)';
 
       const groinRig = isCleanWater
         ? '1/4–3/8 oz Knocker Rig or Jighead + Live Shrimp / Fiddler Crab on 20 lb Fluorocarbon dropped beside barnacle boulders'
         : '3/8–1/2 oz Knocker Rig + Fresh Cut Shrimp / Fiddler Crab on 25 lb Fluorocarbon tight to groin pockets';
 
       const passPrimaryRig = isEvening
-        ? (waterClarity === 'Muddy / Churned'
+        ? (useDarkContrast
             ? '8′6″ Valiant Eagle MH/H: 1 oz Gulfstream Flair Hawk (Black/Purple or Chartreuse, 30–40 lb fluoro)'
             : '8′6″ Valiant Eagle MH/H: 1 oz Gulfstream Flair Hawk (White/Red or Rootbeer/Chartreuse, 30 lb fluoro)')
         : '8′6″ Valiant Eagle MH/H: 1/2–1 oz Knocker Rig + Live Shrimp or Fiddler Crab (25–30 lb fluoro) along bridge pilings';
 
       const passSecondaryMRig = isEvening
-        ? (waterClarity === 'Muddy / Churned'
-            ? '1/4–3/8 oz Jighead + 3″ Z-Man MinnowZ (Chartreuse / Gold) or 1/2 oz Flair Hawk along slower fender eddies'
+        ? (useDarkContrast
+            ? '1/4–3/8 oz Jighead + 3″ Z-Man MinnowZ (Chartreuse / Gold or Rootbeer) or 1/2 oz Flair Hawk along slower fender eddies'
             : 'MirrOlure MirrOdine 17MR or 1/4 oz Jighead + 3″ Z-Man MinnowZ (Pearl / Slam Shady, 20 lb fluoro) on upper shadow line')
         : '1/4–3/8 oz Jighead or Split-Shot + Live Shrimp / Fiddler Crab (15–20 lb fluoro) tight to shallow fender pilings';
 
@@ -1233,13 +1930,13 @@
         ? 'MirrOlure MirrOdine 17MR or 1/4 oz Jighead + 3″ Z-Man MinnowZ (Pearl / Slam Shady) cast along pier light shadow lines'
         : '1/4–3/8 oz Jighead or Compact Knocker Rig + Live Shrimp dropped vertically against deeper ICW pilings';
 
-      const dockRig = isCleanWater
+      const dockRig = isCleanWater && !isOvercast
         ? '1/8 oz Jighead or Split-Shot + Live Shrimp on 15 lb Fluorocarbon (stealth piling drop) or UL 3″ Z-Man MinnowZ over grass'
-        : '1/4 oz Jighead + Live Shrimp or 3″ Z-Man MinnowZ (Chartreuse / Slam Shady) tight to dock pilings & boat lifts';
+        : '1/4 oz Jighead + Live Shrimp or 3″ Z-Man MinnowZ (Chartreuse / New Penny) tight to dock pilings & boat lifts';
 
-      const causewayRig = isCleanWater
-        ? '1/8–1/4 oz Jighead + 3″ Z-Man MinnowZ (Pearl / New Penny) or MirrOlure MirrOdine 17MR on Kestrel UL / GX2 M (15–20 lb fluoro)'
-        : 'Popping Cork + Live Shrimp (24″ leader) or 1/4 oz Chartreuse/Gold Z-Man MinnowZ worked over sandy grass potholes';
+      const causewayRig = isCleanWater && !isOvercast
+        ? '1/8–1/4 oz Jighead + 3″ Z-Man MinnowZ (Pearl / Slam Shady) or MirrOlure MirrOdine 17MR on Kestrel UL / GX2 M (15–20 lb fluoro)'
+        : 'Popping Cork + Live Shrimp (24″ leader) or 1/4 oz Dark/Gold (New Penny / Rootbeer) Z-Man MinnowZ over sandy potholes';
 
       const spots = [
         {
@@ -1359,18 +2056,18 @@
     }
 
     /**
-     * Analyze sorted high/low tide inflection points to determine current flow stage & next tide
+     * Analyze sorted high/low tide inflection points for any refTime to get flow stage, height & next event
      */
-    function analyzeTides(tideList) {
-      const now = new Date();
-      const sorted = [...tideList].sort((a, b) => a.time - b.time);
-      const nextEv = sorted.find(ev => ev.time > now);
-      const prevEv = [...sorted].reverse().find(ev => ev.time <= now);
+    function analyzeTides(tideList, refTime = new Date()) {
+      const sorted = [...(tideList || [])].sort((a, b) => a.time - b.time);
+      const nextEv = sorted.find(ev => ev.time > refTime);
+      const prevEv = [...sorted].reverse().find(ev => ev.time <= refTime);
+      const height = getTideHeightAtTime(refTime);
 
       let stage = 'Incoming Flood';
       if (prevEv && nextEv) {
-        const minsSincePrev = (now - prevEv.time) / 60000;
-        const minsToNext = (nextEv.time - now) / 60000;
+        const minsSincePrev = (refTime - prevEv.time) / 60000;
+        const minsToNext = (nextEv.time - refTime) / 60000;
         if (minsSincePrev <= 45) {
           stage = prevEv.type === 'H' ? 'High Slack' : 'Low Slack';
         } else if (minsToNext <= 45) {
@@ -1383,79 +2080,179 @@
       }
 
       const nextText = nextEv
-        ? `Next ${nextEv.type === 'H' ? 'High' : 'Low'}: ${nextEv.time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} (${nextEv.height.toFixed(1)} ft)`
+        ? `Next ${nextEv.type === 'H' ? 'High' : 'Low'}: ${nextEv.time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} (${nextEv.height >= 0 ? '+' : ''}${nextEv.height.toFixed(1)} ft)`
         : 'Pass tide curve active';
 
-      return { stage, nextText };
+      return { stage, height, nextText };
     }
 
     /**
-     * Generate fallback harmonic tide points if offline
+     * Generate fallback harmonic tide points centered on targetTime if offline
      */
-    function generateFallbackTides() {
-      const now = new Date();
-      const base = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).getTime();
+    function generateFallbackTides(centerTime = new Date()) {
+      const startMs = centerTime.getTime() - 6 * 3600 * 1000;
       const curve = [];
-      for (let m = 0; m <= 1440; m += 30) {
-        const t = new Date(base + m * 60000);
-        const h = Number((1.1 + 1.15 * Math.sin(((m - 180) / 745) * 2 * Math.PI)).toFixed(2));
+      for (let m = 0; m <= 1440; m += 20) {
+        const t = new Date(startMs + m * 60000);
+        const minsOfDay = t.getHours() * 60 + t.getMinutes();
+        const h = Number((0.95 + 1.15 * Math.sin(((minsOfDay - 180) / 745) * 2 * Math.PI)).toFixed(2));
         curve.push({ time: t, height: h });
       }
       return curve;
     }
 
     /**
-     * Render 24-Hour Continuous Harmonic Tide Curve SVG
+     * Format short compact clock label for SVG chart (e.g., 4:15p)
      */
-    function renderTideCurve() {
+    function formatCompactTime(dateObj) {
+      let hr = dateObj.getHours();
+      const min = String(dateObj.getMinutes()).padStart(2, '0');
+      const ampm = hr >= 12 ? 'p' : 'a';
+      hr = hr % 12 || 12;
+      return min === '00' ? `${hr}${ampm}` : `${hr}:${min}${ampm}`;
+    }
+
+    /**
+     * Render Upgraded 24-Hour Labeled Tide & Depth Curve SVG (Night Shading, 0.0 ft MLLW line, H/L Labels, Dark Mode aware)
+     */
+    function renderTideCurve(targetTime = new Date()) {
       const svg = document.getElementById('tideCurveSvg');
       if (!svg) return;
 
-      const now = new Date();
-      const startMs = now.getTime() - 6 * 3600 * 1000;
-      const endMs = now.getTime() + 18 * 3600 * 1000;
+      const isDark = document.documentElement.classList.contains('dark');
+      const startMs = targetTime.getTime() - 6 * 3600 * 1000;
+      const endMs = targetTime.getTime() + 18 * 3600 * 1000;
 
       let pts = (state.liveData.tideCurve || []).filter(p => p.time.getTime() >= startMs && p.time.getTime() <= endMs);
       if (pts.length < 4) {
-        pts = generateFallbackTides();
+        pts = generateFallbackTides(targetTime);
       }
 
       const minT = pts[0].time.getTime();
       const maxT = pts[pts.length - 1].time.getTime();
       const spanT = Math.max(1, maxT - minT);
 
-      const width = 600;
-      const height = 130;
-      const padX = 24;
-      const padY = 20;
+      const width = 680;
+      const height = 175;
+      const padX = 32;
+      const padTop = 34;
+      const padBottom = 30;
+      const plotH = height - padTop - padBottom;
 
-      const coords = pts.map(p => {
-        const x = padX + ((p.time.getTime() - minT) / spanT) * (width - padX * 2);
-        const normH = (p.height + 1.2) / 4.2;
-        const y = height - padY - Math.max(0, Math.min(1, normH)) * (height - padY * 2);
-        return { x, y, time: p.time, height: p.height };
-      });
+      const minH = Math.min(-1.0, ...pts.map(p => p.height) ) - 0.15;
+      const maxH = Math.max(2.6, ...pts.map(p => p.height) ) + 0.15;
+      const spanH = Math.max(0.5, maxH - minH);
+
+      const xForMs = (ms) => padX + ((ms - minT) / spanT) * (width - padX * 2);
+      const yForH = (h) => height - padBottom - ((h - minH) / spanH) * plotH;
+
+      const coords = pts.map(p => ({
+        x: xForMs(p.time.getTime()),
+        y: yForH(p.height),
+        time: p.time,
+        height: p.height
+      }));
 
       const linePath = coords.map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
-      const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${height - padY} L ${coords[0].x.toFixed(1)} ${height - padY} Z`;
+      const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${height - padBottom} L ${coords[0].x.toFixed(1)} ${height - padBottom} Z`;
 
-      const nowRatio = Math.max(0, Math.min(1, (now.getTime() - minT) / spanT));
+      // Build Night Shading bands across the 24h window
+      const nightRects = [];
+      const dayStarts = [
+        new Date(minT - 12 * 3600 * 1000),
+        new Date(minT + 12 * 3600 * 1000),
+        new Date(maxT + 12 * 3600 * 1000)
+      ];
+      const seenDays = new Set();
+      dayStarts.forEach(dObj => {
+        const key = toLocalDateKey(dObj);
+        if (seenDays.has(key)) return;
+        seenDays.add(key);
+        const sunToday = getSunTimesForDate(dObj);
+        const nextDay = new Date(dObj.getFullYear(), dObj.getMonth(), dObj.getDate() + 1, 12, 0, 0);
+        const sunNext = getSunTimesForDate(nextDay);
+        const nStart = Math.max(minT, sunToday.sunset.getTime());
+        const nEnd = Math.min(maxT, sunNext.sunrise.getTime());
+        if (nEnd > nStart) {
+          const rx = xForMs(nStart);
+          const rw = xForMs(nEnd) - rx;
+          nightRects.push(`<rect x="${rx.toFixed(1)}" y="${padTop - 8}" width="${rw.toFixed(1)}" height="${plotH + 8}" fill="${isDark ? '#1e293b' : '#e2e8f0'}" opacity="${isDark ? '0.65' : '0.55'}" />`);
+        }
+      });
+
+      // Zero-foot MLLW dashed reference line
+      const zeroY = yForH(0);
+      const zeroLineSvg = (zeroY >= padTop && zeroY <= height - padBottom)
+        ? `<line x1="${padX}" y1="${zeroY.toFixed(1)}" x2="${width - padX}" y2="${zeroY.toFixed(1)}" stroke="${isDark ? '#475569' : '#94a3b8'}" stroke-width="1" stroke-dasharray="3 3" />
+           <text x="${padX - 4}" y="${(zeroY + 3).toFixed(1)}" text-anchor="end" fill="${isDark ? '#94a3b8' : '#64748b'}" font-size="9" font-weight="600">0'</text>`
+        : '';
+
+      // High / Low Inflection Labels
+      let hiloEvents = (state.liveData.tideList || []).filter(ev => ev.time.getTime() >= minT && ev.time.getTime() <= maxT);
+      if (hiloEvents.length === 0) {
+        // Derive peaks/troughs from fallback curve
+        for (let i = 1; i < pts.length - 1; i++) {
+          if (pts[i].height >= pts[i - 1].height && pts[i].height > pts[i + 1].height) {
+            hiloEvents.push({ time: pts[i].time, type: 'H', height: pts[i].height });
+          } else if (pts[i].height <= pts[i - 1].height && pts[i].height < pts[i + 1].height) {
+            hiloEvents.push({ time: pts[i].time, type: 'L', height: pts[i].height });
+          }
+        }
+      }
+
+      const hiloSvg = hiloEvents.map(ev => {
+        const ex = xForMs(ev.time.getTime());
+        const ey = yForH(ev.height);
+        const isHigh = ev.type === 'H';
+        const labelY = isHigh ? Math.max(14, ey - 10) : Math.min(height - padBottom + 12, ey + 15);
+        const sign = ev.height >= 0 ? '+' : '';
+        const txt = `${ev.type} ${sign}${ev.height.toFixed(1)}' (${formatCompactTime(ev.time)})`;
+        const fillCol = isHigh
+          ? (isDark ? '#38bdf8' : '#0369a1')
+          : (ev.height < 0 ? (isDark ? '#fb7185' : '#be123c') : (isDark ? '#cbd5e1' : '#475569'));
+        return `
+          <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3.5" fill="${fillCol}" stroke="${isDark ? '#0f172a' : '#ffffff'}" stroke-width="1.5" />
+          <text x="${Math.max(padX + 42, Math.min(width - padX - 42, ex)).toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" fill="${fillCol}" font-size="9.5" font-weight="700">${txt}</text>
+        `;
+      }).join('');
+
+      // Bottom time axis ticks every 4 hours
+      const tickSvg = [];
+      const firstTick = new Date(minT);
+      firstTick.setMinutes(0, 0, 0);
+      firstTick.setHours(Math.ceil(firstTick.getHours() / 4) * 4);
+      for (let t = firstTick.getTime(); t <= maxT; t += 4 * 3600 * 1000) {
+        const tx = xForMs(t);
+        if (tx >= padX + 12 && tx <= width - padX - 12) {
+          tickSvg.push(`<text x="${tx.toFixed(1)}" y="${height - 6}" text-anchor="middle" fill="${isDark ? '#94a3b8' : '#64748b'}" font-size="9.5" font-weight="600">${formatCompactTime(new Date(t))}</text>`);
+        }
+      }
+
+      // Active cursor marker (NOW or +Xh)
+      const nowRatio = Math.max(0, Math.min(1, (targetTime.getTime() - minT) / spanT));
       const nowX = padX + nowRatio * (width - padX * 2);
       const nearest = coords.reduce((best, c) => Math.abs(c.x - nowX) < Math.abs(best.x - nowX) ? c : best, coords[0]);
+      const cursorTag = state.mode === 'live' && state.forecastOffsetHours > 0
+        ? `+${state.forecastOffsetHours}h (${nearest.height >= 0 ? '+' : ''}${nearest.height.toFixed(1)}')`
+        : `NOW (${nearest.height >= 0 ? '+' : ''}${nearest.height.toFixed(1)}')`;
 
       svg.innerHTML = `
         <defs>
           <linearGradient id="tideGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#0284c7" stop-opacity="0.32" />
-            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.02" />
+            <stop offset="0%" stop-color="${isDark ? '#38bdf8' : '#0284c7'}" stop-opacity="${isDark ? '0.38' : '0.30'}" />
+            <stop offset="100%" stop-color="${isDark ? '#38bdf8' : '#0284c7'}" stop-opacity="0.02" />
           </linearGradient>
         </defs>
-        <line x1="${padX}" y1="${height - padY}" x2="${width - padX}" y2="${height - padY}" stroke="#cbd5e1" stroke-width="1" />
+        ${nightRects.join('')}
+        ${zeroLineSvg}
+        <line x1="${padX}" y1="${height - padBottom}" x2="${width - padX}" y2="${height - padBottom}" stroke="${isDark ? '#334155' : '#cbd5e1'}" stroke-width="1" />
         <path d="${areaPath}" fill="url(#tideGrad)" />
-        <path d="${linePath}" fill="none" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round" />
-        <line x1="${nowX.toFixed(1)}" y1="10" x2="${nowX.toFixed(1)}" y2="${height - padY}" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3" />
-        <circle cx="${nearest.x.toFixed(1)}" cy="${nearest.y.toFixed(1)}" r="4.5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5" />
-        <text x="${nowX.toFixed(1)}" y="11" text-anchor="middle" fill="#b45309" font-size="10" font-weight="700">NOW</text>
+        <path d="${linePath}" fill="none" stroke="${isDark ? '#38bdf8' : '#0284c7'}" stroke-width="2.6" stroke-linecap="round" />
+        ${hiloSvg}
+        <line x1="${nowX.toFixed(1)}" y1="18" x2="${nowX.toFixed(1)}" y2="${height - padBottom}" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3" />
+        <circle cx="${nearest.x.toFixed(1)}" cy="${nearest.y.toFixed(1)}" r="4.8" fill="#f59e0b" stroke="${isDark ? '#0f172a' : '#ffffff'}" stroke-width="1.8" />
+        <text x="${Math.max(padX + 35, Math.min(width - padX - 35, nowX)).toFixed(1)}" y="13" text-anchor="middle" fill="${isDark ? '#fbbf24' : '#b45309'}" font-size="10" font-weight="800">${cursorTag}</text>
+        ${tickSvg.join('')}
       `;
 
       const tideSourceEl = document.getElementById('tideChartSource');
@@ -1482,36 +2279,99 @@
     }
 
     /**
-     * Render complete dashboard UI from active (live or manual) conditions
+     * Set Plan-Ahead forecast scrubber offset (0..48 hours)
+     */
+    function setForecastOffset(hours) {
+      state.mode = 'live';
+      state.forecastOffsetHours = Math.max(0, Math.min(48, Math.round(Number(hours) || 0)));
+      const slider = document.getElementById('forecastOffsetSlider');
+      if (slider) slider.value = state.forecastOffsetHours;
+      renderDashboard();
+    }
+
+    /**
+     * Quick jump to Tomorrow AM (7:30 AM) or Tomorrow PM (2:30 PM)
+     */
+    function jumpToTomorrow(period) {
+      const now = new Date();
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, period === 'am' ? 7 : 14, 30, 0);
+      const diffHours = Math.max(1, Math.min(48, Math.round((target.getTime() - now.getTime()) / 3600000)));
+      setForecastOffset(diffHours);
+    }
+
+    /**
+     * Render complete dashboard UI from active (live/projected or manual) conditions
      */
     function renderDashboard() {
       const isManual = state.mode === 'manual';
       const active = isManual
-        ? state.manualData
-        : {
-            windSpeed: state.liveData.windSpeed,
-            windDir: state.liveData.windDir,
-            tideStage: state.liveData.tideStage,
-            waterTemp: state.liveData.waterTemp,
-            waveHeight: state.liveData.waveHeight,
-            waterClarity: state.liveData.waterClarity,
-            timeOfDay: getCurrentTimeBucket(),
-            frontTrend: state.liveData.frontTrend,
-            next90Outlook: state.liveData.next90Outlook
-          };
+        ? {
+            ...state.manualData,
+            targetTime: new Date(),
+            airTemp: state.liveData.airTemp,
+            shortForecast: state.manualData.cloudCover <= 30 ? 'Sunny / Clear' : state.manualData.cloudCover <= 65 ? 'Partly Cloudy' : 'Overcast',
+            wavePeriod: state.liveData.wavePeriod,
+            surfacePressure: state.liveData.surfacePressure,
+            pressureDelta6h: state.liveData.pressureDelta6h,
+            nextTideText: 'Simulated Tide Stage',
+            next90Detail: 'Simulated 90-min session outlook',
+            hasRipCurrentAlert: false,
+            hasMarineAlert: false
+          }
+        : getProjectedLiveConditions(state.forecastOffsetHours);
 
       const btnLive = document.getElementById('btnModeLive');
       const btnManual = document.getElementById('btnModeManual');
       const manualPanel = document.getElementById('manualControlPanel');
+      const scrubberBar = document.getElementById('forecastScrubberBar');
       if (btnLive && btnManual && manualPanel) {
         if (isManual) {
           btnManual.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white shadow-sm transition';
           btnLive.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
           manualPanel.classList.remove('hidden');
+          if (scrubberBar) scrubberBar.classList.add('hidden');
         } else {
           btnLive.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-white shadow-sm transition';
           btnManual.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition';
           manualPanel.classList.add('hidden');
+          if (scrubberBar) scrubberBar.classList.remove('hidden');
+        }
+      }
+
+      // Update Plan-Ahead Scrubber Badge & Pills
+      const targetLbl = document.getElementById('forecastTargetLabel');
+      const btnResetNow = document.getElementById('btnResetNow');
+      if (targetLbl && !isManual) {
+        const dayTimeStr = active.targetTime.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+        if (state.forecastOffsetHours === 0) {
+          targetLbl.textContent = `LIVE NOW • ${dayTimeStr}`;
+          targetLbl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-700/60';
+          if (btnResetNow) btnResetNow.classList.add('hidden');
+        } else {
+          targetLbl.textContent = `FORECAST +${state.forecastOffsetHours}h • ${dayTimeStr}`;
+          targetLbl.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/60';
+          if (btnResetNow) btnResetNow.classList.remove('hidden');
+        }
+
+        document.querySelectorAll('.scrubber-pill').forEach(btn => {
+          const val = btn.getAttribute('data-offset');
+          const isActivePill = String(state.forecastOffsetHours) === val;
+          btn.className = isActivePill
+            ? 'scrubber-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-600 text-white transition'
+            : 'scrubber-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+        });
+      }
+
+      // Render Live NWS Coastal Alerts Banner
+      const alertBanner = document.getElementById('nwsAlertBanner');
+      if (alertBanner) {
+        const activeAlerts = !isManual ? (state.liveData.alerts || []) : [];
+        if (activeAlerts.length > 0) {
+          document.getElementById('nwsAlertTitle').textContent = activeAlerts.map(a => a.event).join(' • ');
+          document.getElementById('nwsAlertBody').textContent = activeAlerts[0].headline;
+          alertBanner.classList.remove('hidden');
+        } else {
+          alertBanner.classList.add('hidden');
         }
       }
 
@@ -1528,6 +2388,8 @@
 
       if (isManual) {
         updateStatusBadge('loading', 'Manual Simulator Active');
+      } else if (state.forecastOffsetHours > 0) {
+        updateStatusBadge('loading', `Forecast Mode (+${state.forecastOffsetHours}h)`);
       } else if (state.liveData.dataWarning) {
         updateStatusBadge('offline', 'Partial / Cached Telemetry');
       } else {
@@ -1547,13 +2409,13 @@
       }
       const windBadge = document.getElementById('windBadge');
       if (active.windSpeed <= 11) {
-        windBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+        windBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200';
         windBadge.textContent = 'Light';
       } else if (active.windSpeed <= 16) {
-        windBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+        windBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200';
         windBadge.textContent = 'Breezy';
       } else {
-        windBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800';
+        windBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200';
         windBadge.textContent = 'Windy';
       }
       const isOffshore = ['E', 'NE', 'SE'].includes(active.windDir);
@@ -1565,23 +2427,25 @@
 
       // 2. Update Surf & Clarity Card
       document.getElementById('metricWaveHeight').textContent = `${Number(active.waveHeight).toFixed(1)} ft`;
-      document.getElementById('metricWavePeriod').textContent = `@ ${state.liveData.wavePeriod || 6}s`;
+      document.getElementById('metricWavePeriod').textContent = `@ ${active.wavePeriod || 6}s`;
       const quickClarity = document.getElementById('quickClaritySelect');
       if (quickClarity) quickClarity.value = active.waterClarity;
       const surfBadge = document.getElementById('surfBadge');
       if (active.waveHeight <= 1.8) {
-        surfBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+        surfBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200';
         surfBadge.textContent = 'Calm';
       } else if (active.waveHeight <= 3.0) {
-        surfBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800';
+        surfBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200';
         surfBadge.textContent = 'Moderate';
       } else {
-        surfBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800';
+        surfBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200';
         surfBadge.textContent = 'Rough';
       }
       document.getElementById('metricSurfNote').textContent = isManual
         ? 'Simulated surf & clarity'
-        : `${state.liveData.waveSource} • Tap clarity to adjust`;
+        : state.forecastOffsetHours > 0
+          ? 'Projected surf • Est. clarity'
+          : `${state.liveData.waveSource} • Tap clarity`;
 
       // 3. Update Water Temp Card
       const wTemp = Number(active.waterTemp);
@@ -1589,43 +2453,54 @@
       document.getElementById('metricBayEstimate').textContent = `Bay ~${(wTemp - 1.5).toFixed(0)}°F`;
       const wBadge = document.getElementById('waterTempBadge');
       if (wTemp >= 67) {
-        wBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+        wBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200';
         wBadge.textContent = 'Prime';
       } else if (wTemp >= 64) {
-        wBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800';
+        wBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200';
         wBadge.textContent = 'Winter';
       } else {
-        wBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+        wBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200';
         wBadge.textContent = 'Chilly';
       }
       document.getElementById('metricWaterSource').textContent = isManual
         ? 'Simulated coastal temp'
         : state.liveData.waterStation;
 
-      // 4. Update Tide Card
+      // 4. Update Tide & MLLW Depth Card
       document.getElementById('metricTideStage').textContent = active.tideStage;
-      document.getElementById('metricNextTide').textContent = isManual ? 'Simulated Tide Stage' : state.liveData.nextTideText;
+      const th = Number(active.tideHeight ?? 0.9);
+      const thEl = document.getElementById('metricTideHeight');
+      thEl.textContent = `${th >= 0 ? '+' : ''}${th.toFixed(1)} ft`;
+      thEl.className = th < 0
+        ? 'text-xs font-extrabold text-rose-600 dark:text-rose-400 shrink-0'
+        : 'text-xs font-extrabold text-sky-700 dark:text-sky-300 shrink-0';
+      document.getElementById('metricNextTide').textContent = active.nextTideText;
       const tideBadge = document.getElementById('tideFlowBadge');
       const isMoving = active.tideStage === 'Incoming Flood' || active.tideStage === 'Outgoing Ebb';
       tideBadge.className = isMoving
-        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800'
-        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200';
       tideBadge.textContent = isMoving ? 'Strong Flow' : 'Slack Window';
+      document.getElementById('metricTideNote').textContent = th < 0
+        ? 'Negative low — flats drained'
+        : th >= 1.8
+          ? 'High flood — cover submerged'
+          : 'MLLW depth & flow';
 
       // 4B. Update Barometer & 24h Front Card
-      const pVal = state.liveData.surfacePressure || 1018;
-      const pDelta = state.liveData.pressureDelta6h || 0;
+      const pVal = active.surfacePressure || 1018;
+      const pDelta = active.pressureDelta6h || 0;
       document.getElementById('metricPressure').textContent = `${pVal} hPa`;
       document.getElementById('metricFrontTrend').textContent = active.frontTrend.replace(' Pressure', '');
       const baroBadge = document.getElementById('baroBadge');
       if (active.frontTrend === 'Pre-Front Falling Pressure') {
-        baroBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+        baroBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200';
         baroBadge.textContent = 'Pre-Front';
       } else if (active.frontTrend === 'Day-1 Post-Front Shock') {
-        baroBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800';
+        baroBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200';
         baroBadge.textContent = 'Post-Front';
       } else {
-        baroBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800';
+        baroBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200';
         baroBadge.textContent = 'Steady';
       }
       document.getElementById('metricBaroNote').textContent = isManual
@@ -1634,9 +2509,9 @@
 
       // 4C. Update Next 90 Mins Session Outlook Card
       document.getElementById('metricLookaheadHeadline').textContent = active.next90Outlook;
-      const sunsetObj = getTodaySunset();
+      const { sunset: sunsetObj } = getSunTimesForDate(active.targetTime);
       const sunsetStr = sunsetObj.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-      const minsToSunset = Math.round((sunsetObj - new Date()) / 60000);
+      const minsToSunset = Math.round((sunsetObj - active.targetTime) / 60000);
       document.getElementById('metricSunsetCountdown').textContent =
         minsToSunset > 0 && minsToSunset <= 120
           ? `Sunset in ${minsToSunset}m (${sunsetStr})`
@@ -1644,34 +2519,49 @@
 
       const lookBadge = document.getElementById('lookaheadBadge');
       if (active.next90Outlook === 'Dusk / Lights Firing Soon' || active.next90Outlook === 'Tide Accelerating Soon') {
-        lookBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+        lookBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200';
         lookBadge.textContent = 'Shift Soon';
       } else if (active.next90Outlook === 'Winds Building Soon' || active.next90Outlook === 'Going Slack Soon') {
-        lookBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800';
+        lookBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200';
         lookBadge.textContent = 'Watch';
       } else {
-        lookBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800';
+        lookBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 dark:bg-sky-900/60 text-sky-800 dark:text-sky-200';
         lookBadge.textContent = 'Steady';
       }
-      document.getElementById('metricLookaheadNote').textContent = isManual
-        ? 'Simulated 90-min session outlook'
-        : state.liveData.next90Detail;
+      document.getElementById('metricLookaheadNote').textContent = active.next90Detail;
 
-      // 5. Update Air Temp & Time Window Card
-      const airTemp = state.liveData.airTemp;
-      document.getElementById('metricAirTemp').textContent = `${airTemp}°F`;
-      document.getElementById('metricSkyCondition').textContent = state.liveData.shortForecast;
+      // 5. Update Air, Clouds & Rain Card
+      document.getElementById('metricAirTemp').textContent = `${active.airTemp}°F`;
+      document.getElementById('metricSkyCondition').textContent = active.shortForecast;
+      document.getElementById('metricCloudRain').textContent = `${active.cloudCover}% clouds • ${active.precipProb}% rain`;
       document.getElementById('timeWindowBadge').textContent = active.timeOfDay.split(' ')[0];
       document.getElementById('metricWadingNote').textContent =
         active.timeOfDay === 'Dusk / Sunset'
           ? `Sunset ~${sunsetStr} — prioritize lit piers/passes.`
-          : airTemp < 62 && active.timeOfDay === 'Dawn / Morning'
+          : active.airTemp < 62 && active.timeOfDay === 'Dawn / Morning'
             ? 'Cool dawn air—wear quick-dry pants for wading.'
-            : `Sunset ~${sunsetStr} • Comfortable wading air.`;
+            : active.precipProb >= 55
+              ? 'Pack light rain shell for passing showers.'
+              : `Sunset ~${sunsetStr} • Comfortable wading air.`;
 
       // 6. Evaluate Locations & Render Hero + 6 Spot Cards
       const rankedSpots = evaluateLocations(active);
       const top = rankedSpots[0];
+
+      const badgeTextEl = document.getElementById('topPlayBadgeText');
+      if (badgeTextEl) {
+        badgeTextEl.textContent = isManual
+          ? '#1 Top Play (Simulated)'
+          : state.forecastOffsetHours > 0
+            ? `#1 Projected Top Play (+${state.forecastOffsetHours}h)`
+            : '#1 Top Play Right Now';
+      }
+      const rankedHeading = document.getElementById('rankedSectionHeading');
+      if (rankedHeading) {
+        rankedHeading.textContent = !isManual && state.forecastOffsetHours > 0
+          ? `All 6 Locations Ranked (Projected +${state.forecastOffsetHours}h + 90-Min Window)`
+          : 'All 6 Locations Ranked (Live + 90-Min Session Adjustment)';
+      }
 
       document.getElementById('topSpotTitle').textContent = top.name;
       document.getElementById('topSpotSubtitle').textContent = top.subtitle;
@@ -1696,58 +2586,58 @@
       if (spotsGrid) {
         spotsGrid.innerHTML = rankedSpots.map((spot, idx) => {
           const badgeStyle = spot.status === 'GO'
-            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-700/60'
             : spot.status === 'CAUTION'
-              ? 'bg-amber-100 text-amber-800 border-amber-200'
-              : 'bg-rose-100 text-rose-800 border-rose-200';
+              ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-700/60'
+              : 'bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-700/60';
           const borderStyle = idx === 0
             ? 'border-sky-500 ring-2 ring-sky-500/20'
-            : 'border-slate-200/80';
+            : 'border-slate-200/80 dark:border-slate-800';
 
           return `
-            <article class="bg-white rounded-2xl p-4 shadow-sm border ${borderStyle} flex flex-col justify-between space-y-3">
+            <article class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border ${borderStyle} flex flex-col justify-between space-y-3">
               <div>
                 <div class="flex items-start justify-between gap-2">
                   <div>
                     <div class="flex items-center gap-1.5">
-                      <span class="text-[11px] font-extrabold text-sky-700">#${idx + 1}</span>
-                      <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${spot.name}</h3>
+                      <span class="text-[11px] font-extrabold text-sky-700 dark:text-sky-400">#${idx + 1}</span>
+                      <h3 class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">${spot.name}</h3>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-0.5">${spot.subtitle}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${spot.subtitle}</p>
                   </div>
                   <div class="text-right shrink-0">
                     <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${badgeStyle}">${spot.status}</span>
-                    <div class="text-xs font-extrabold text-slate-800 mt-0.5">${spot.score}%</div>
+                    <div class="text-xs font-extrabold text-slate-800 dark:text-slate-200 mt-0.5">${spot.score}%</div>
                   </div>
                 </div>
 
-                <p class="mt-2.5 text-xs text-slate-700 leading-relaxed">${spot.why}</p>
+                <p class="mt-2.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">${spot.why}</p>
 
                 <div class="mt-2.5 flex flex-wrap gap-1">
-                  ${spot.species.map(sp => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-semibold">${sp}</span>`).join('')}
+                  ${spot.species.map(sp => `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-semibold">${sp}</span>`).join('')}
                 </div>
               </div>
 
-              <div class="pt-2.5 border-t border-slate-100 space-y-2 text-xs">
-                <div class="bg-sky-50/70 rounded-xl p-2.5 border border-sky-100">
-                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-800">Primary Rig</div>
-                  <div class="font-semibold text-slate-800 mt-0.5 leading-snug">${spot.primaryRig}</div>
+              <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2 text-xs">
+                <div class="bg-sky-50/70 dark:bg-sky-950/40 rounded-xl p-2.5 border border-sky-100 dark:border-sky-900/70">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-800 dark:text-sky-300">Primary Rig</div>
+                  <div class="font-semibold text-slate-800 dark:text-slate-100 mt-0.5 leading-snug">${spot.primaryRig}</div>
                 </div>
                 ${spot.secondaryMRig ? `
-                  <div class="bg-amber-50/70 rounded-xl p-2.5 border border-amber-200/70">
-                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">Secondary M-Rod Setup</div>
-                    <div class="font-semibold text-slate-800 mt-0.5 leading-snug">${spot.secondaryMRig}</div>
+                  <div class="bg-amber-50/70 dark:bg-amber-950/40 rounded-xl p-2.5 border border-amber-200/70 dark:border-amber-800/60">
+                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">Secondary M-Rod Setup</div>
+                    <div class="font-semibold text-slate-800 dark:text-amber-100 mt-0.5 leading-snug">${spot.secondaryMRig}</div>
                   </div>
                 ` : ''}
-                <p class="text-[11px] text-slate-600 leading-snug"><strong class="text-slate-800">Cadence:</strong> ${spot.cadence}</p>
-                <p class="text-[10px] text-slate-500 leading-snug">${spot.regNote}</p>
+                <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-snug"><strong class="text-slate-800 dark:text-slate-100">Cadence:</strong> ${spot.cadence}</p>
+                <p class="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">${spot.regNote}</p>
               </div>
             </article>
           `;
         }).join('');
       }
 
-      renderTideCurve();
+      renderTideCurve(active.targetTime);
     }
 
     function syncManualInputsFromState() {
@@ -1755,6 +2645,10 @@
       document.getElementById('valWindSpeed').textContent = `${state.manualData.windSpeed} mph`;
       document.getElementById('inputWindDir').value = state.manualData.windDir;
       document.getElementById('inputTideStage').value = state.manualData.tideStage;
+      const thSel = document.getElementById('inputTideHeight');
+      if (thSel) {
+        thSel.value = state.manualData.tideHeight < 0 ? '-0.5' : state.manualData.tideHeight >= 1.8 ? '2.2' : '0.9';
+      }
       document.getElementById('inputWaterTemp').value = state.manualData.waterTemp;
       document.getElementById('valWaterTemp').textContent = `${Number(state.manualData.waterTemp).toFixed(1)}°F`;
       document.getElementById('inputWaveHeight').value = state.manualData.waveHeight;
@@ -1762,6 +2656,10 @@
       document.getElementById('inputWaterClarity').value = state.manualData.waterClarity;
       document.getElementById('inputTimeOfDay').value = state.manualData.timeOfDay;
       document.getElementById('inputFrontTrend').value = state.manualData.frontTrend;
+      const ccSel = document.getElementById('inputCloudCover');
+      if (ccSel) {
+        ccSel.value = state.manualData.cloudCover <= 30 ? '15' : state.manualData.cloudCover <= 65 ? '50' : '85';
+      }
       document.getElementById('inputNext90').value = state.manualData.next90Outlook;
     }
 
@@ -1775,10 +2673,13 @@
           windSpeed: 8,
           windDir: 'NE',
           tideStage: 'Incoming Flood',
+          tideHeight: 0.9,
           waterTemp: 68.0,
           waveHeight: 2.0,
           waterClarity: 'Gin Clear / Green',
           timeOfDay: 'Dawn / Morning',
+          cloudCover: 15,
+          precipProb: 10,
           frontTrend: 'Stabilizing / Warming',
           next90Outlook: 'Holding Steady'
         });
@@ -1787,10 +2688,13 @@
           windSpeed: 9,
           windDir: 'E',
           tideStage: 'Incoming Flood',
+          tideHeight: 1.5,
           waterTemp: 67.5,
           waveHeight: 1.5,
           waterClarity: 'Gin Clear / Green',
           timeOfDay: 'Dusk / Sunset',
+          cloudCover: 20,
+          precipProb: 10,
           frontTrend: 'Stabilizing / Warming',
           next90Outlook: 'Dusk / Lights Firing Soon'
         });
@@ -1799,10 +2703,13 @@
           windSpeed: 10,
           windDir: 'E',
           tideStage: 'Incoming Flood',
+          tideHeight: 2.2,
           waterTemp: 67.5,
           waveHeight: 1.5,
           waterClarity: 'Gin Clear / Green',
           timeOfDay: 'Evening / Night',
+          cloudCover: 15,
+          precipProb: 10,
           frontTrend: 'Stabilizing / Warming',
           next90Outlook: 'Holding Steady'
         });
@@ -1811,10 +2718,13 @@
           windSpeed: 20,
           windDir: 'NW',
           tideStage: 'Outgoing Ebb',
+          tideHeight: -0.5,
           waterTemp: 64.0,
           waveHeight: 4.0,
           waterClarity: 'Muddy / Churned',
           timeOfDay: 'Midday',
+          cloudCover: 85,
+          precipProb: 45,
           frontTrend: 'Day-1 Post-Front Shock',
           next90Outlook: 'Holding Steady'
         });
@@ -1827,11 +2737,22 @@
      * Wire up all interactive controls on DOMContentLoaded
      */
     document.addEventListener('DOMContentLoaded', () => {
-      const initialOutlook = computeNext90MinOutlook([], state.liveData.windSpeed, state.liveData.windDir, null);
+      initTheme();
+      const initialOutlook = computeNext90MinOutlook([], state.liveData.windSpeed, state.liveData.windDir, null, new Date(), state.liveData.cloudCover);
       state.liveData.next90Outlook = initialOutlook.code;
       state.liveData.next90Detail = initialOutlook.detail;
       renderDashboard();
       fetchLiveConditions();
+
+      document.getElementById('btnToggleTheme').addEventListener('click', () => {
+        const isCurrentlyDark = document.documentElement.classList.contains('dark');
+        applyTheme(!isCurrentlyDark, true);
+        renderDashboard();
+      });
+
+      document.getElementById('forecastOffsetSlider').addEventListener('input', (e) => {
+        setForecastOffset(Number(e.target.value));
+      });
 
       document.getElementById('btnModeLive').addEventListener('click', () => {
         state.mode = 'live';
@@ -1881,6 +2802,11 @@
         renderDashboard();
       });
 
+      document.getElementById('inputTideHeight').addEventListener('change', (e) => {
+        state.manualData.tideHeight = parseFloat(e.target.value);
+        renderDashboard();
+      });
+
       document.getElementById('inputWaterTemp').addEventListener('input', (e) => {
         state.manualData.waterTemp = Number(e.target.value);
         document.getElementById('valWaterTemp').textContent = `${state.manualData.waterTemp.toFixed(1)}°F`;
@@ -1905,6 +2831,13 @@
 
       document.getElementById('inputFrontTrend').addEventListener('change', (e) => {
         state.manualData.frontTrend = e.target.value;
+        renderDashboard();
+      });
+
+      document.getElementById('inputCloudCover').addEventListener('change', (e) => {
+        const val = Number(e.target.value);
+        state.manualData.cloudCover = val;
+        state.manualData.precipProb = val >= 80 ? 60 : val >= 45 ? 20 : 10;
         renderDashboard();
       });
 

@@ -513,6 +513,19 @@ details > div {
   font-size: 11px;
   fill: var(--muted);
 }
+.tide-legend {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+.tide-legend > span {
+  flex: 0 0 14px;
+  height: 14px;
+  margin-top: 3px;
+  border: 1px solid color-mix(in srgb, var(--good) 35%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--good) 18%, transparent);
+}
 .manual-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

@@ -25,8 +25,6 @@
       mode: "walk",
       miles: 0,
       habitat: "Pilings & nearby grass edges",
-      pros: "No travel; pilings and nearby grass edges provide structure and cover.",
-      cons: "Depth, wind protection, and dock lighting vary at the rental.",
       species: ["Sheepshead", "Snapper", "Trout", "Redfish"],
       rig: "Live shrimp on a light jighead or split shot; use only enough weight to keep contact.",
       method:
@@ -39,8 +37,6 @@
       name: "Bridge Street Pier",
       mode: "walk",
       habitat: "Bay structure & deeper piling edges",
-      pros: "Easy walk to deep pilings and bay structure.",
-      cons: "Can be exposed to easterly winds; access and lighting may vary.",
       species: ["Sheepshead", "Black drum", "Snapper", "Trout"],
       rig: "Live shrimp on a 1/4–3/8 oz jighead or compact knocker rig; adjust weight to the actual current.",
       method:
@@ -54,8 +50,6 @@
       mode: "walk",
       gulf: true,
       habitat: "Sandy troughs & sandbar cuts",
-      pros: "Easy walk to open Gulf surf, troughs, and sandbar cuts.",
-      cons: "Surf, wind, and water clarity can change quickly; modeled offshore waves are only a proxy.",
       species: ["Whiting", "Pompano", "Flounder"],
       rig: "Shrimp, sand fleas, or Fishbites on a light surf rig; use a Goofy Jig if fish are actively feeding.",
       method:
@@ -69,8 +63,6 @@
       mode: "walk",
       gulf: true,
       habitat: "Marked structure fishing areas",
-      pros: "Walkable hard structure can hold sheepshead and other bottom fish.",
-      cons: "Access boundaries, wave wash, and unlit footing limit where and when it is suitable.",
       species: ["Sheepshead", "Black drum", "Snapper"],
       rig: "Shrimp or fiddler crab on a compact bottom rig with an abrasion-resistant leader.",
       method:
@@ -84,8 +76,6 @@
       mode: "drive",
       miles: 1.5,
       habitat: "Pass edges, bridge structure & eddies",
-      pros: "Short 5-minute drive with lower traffic potential; pass edges and eddies offer varied water.",
-      cons: "Current can be strong and unpredictable; check permitted shore access and parking.",
       species: ["Sheepshead", "Black drum", "Redfish", "Snook"],
       rig: "MH/H rod: 1/2–1 oz shrimp bottom rig, adjusting weight to current. M rod: lighter shrimp jig in slower eddies.",
       method:
@@ -99,8 +89,6 @@
       mode: "drive",
       miles: 5.8,
       habitat: "Grass flats, sandy potholes & deeper edges",
-      pros: "Protected grass flats and potholes provide a useful fallback when the Gulf is rough.",
-      cons: "Longer 12–15-minute drive with higher traffic potential; access and wading conditions vary.",
       species: ["Trout", "Redfish", "Flounder", "Sheepshead"],
       rig: "Shrimp under a popping cork or a 1/8–1/4 oz jig with a small soft plastic, matched to depth.",
       method:
@@ -420,6 +408,8 @@
   }
   function assessSample(spot, c, now) {
     const reasons = [],
+      pros = [],
+      cons = [],
       warnings = [];
     let value = 56,
       blocked = false,
@@ -448,9 +438,11 @@
       } else if (w.wind >= 12) {
         value -= 6;
         reasons.push("Breezy; check local exposure.");
+        cons.push("Breezy conditions may affect casting and exposed positions.");
       } else {
         value += 7;
         reasons.push("Manageable forecast wind.");
+        pros.push("Forecast wind is manageable for this location.");
       }
       if (w.code >= 95) {
         blocked = true;
@@ -515,6 +507,7 @@
       } else {
         value += 5;
         reasons.push("Lower modeled Gulf wave heights.");
+        pros.push("Modeled Gulf waves are relatively low for this exposed location.");
       }
     }
     if (spot.id === "pass" && m && m.wave >= 4) {
@@ -531,8 +524,10 @@
         reasons.push(
           "Changing tidal height; verify actual current on arrival.",
         );
+        pros.push("Predicted tide height is changing; actual current may differ.");
       } else {
         reasons.push("Near a predicted high/low; current timing is unknown.");
+        cons.push("Near a predicted high or low; current timing is uncertain.");
       }
       if (spot.id === "causeway" && c.tide.height < 0) {
         value -= 5;
@@ -565,10 +560,12 @@
           reasons.push(
             "Cool-water structure tactics suit a mixed-species trip.",
           );
+          pros.push("Recent cool-water readings suit fishing deeper structure.");
         }
         if (spot.id === "causeway") {
           value -= 4;
           reasons.push("Cool shallows may favor reachable deeper edges.");
+          cons.push("Cool water may make shallow flats less favorable.");
         }
       }
     }
@@ -584,13 +581,15 @@
       reasons.push(
         "Afternoon sun may improve shallow-water activity; local temperature is unknown.",
       );
+      pros.push("Afternoon sun may warm shallow flats; local temperature is unknown.");
     }
     if (prefsClarity(c) === "muddy" && spot.gulf) {
       value -= 5;
       reasons.push("Observed muddy water: favor bait or scent presentations.");
+      cons.push("Observed muddy Gulf water may reduce visibility for lures.");
     }
     const fit = clamp(value, 0, 100);
-    return { value: fit, blocked, unknown, reasons, warnings };
+    return { value: fit, blocked, unknown, reasons, pros, cons, warnings };
   }
   function prefsClarity(c) {
     return c.clarity || "auto";
@@ -644,6 +643,8 @@
       status: "Unavailable",
       confidence: "Limited",
       reasons: [],
+      pros: [],
+      cons: [],
       warnings: [],
       outlook: [],
       eligible: false,
@@ -676,6 +677,14 @@
     );
     result.warnings = [...new Set(assessments.flatMap((a) => a.warnings))];
     result.outlook = outlook(data, start, end, prefs, now);
+    result.pros = [...new Set(assessments.flatMap((a) => a.pros))].slice(0, 3);
+    result.cons = [
+      ...new Set([
+        ...assessments.flatMap((a) => a.cons),
+        ...result.warnings,
+        ...result.outlook,
+      ]),
+    ].slice(0, 3);
     result.confidence =
       samples.every((c) => c.weather && finite(c.weather.gust) && c.tide) &&
       feedUsable(data, "alerts", now)

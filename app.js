@@ -200,17 +200,29 @@
         )
         .join(" "),
       tideRange = Math.max(...points.map((p) => p.height)) - Math.min(...points.map((p) => p.height)),
+      tideColors = ["--warn", "--good"].map((name) => {
+        const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
+          hex = value.match(/^#([0-9a-f]{6})$/i);
+        return hex
+          ? hex[1].match(/../g).map((part) => parseInt(part, 16))
+          : null;
+      }),
       tideStops = points.map((p, i) => {
         const before = points[Math.max(0, i - 1)],
           after = points[Math.min(points.length - 1, i + 1)],
           hours = (after.time - before.time) / C.HOUR,
           rate = hours ? Math.abs(after.height - before.height) / hours : 0,
           movement = tideRange ? Math.min(1, rate / (tideRange * Math.PI / 12)) : 0,
-          opacity = (0.025 + movement * 0.14).toFixed(3);
-        return `<stop offset="${(((p.time - start) / (end - start)) * 100).toFixed(2)}%" stop-color="var(--good)" stop-opacity="${opacity}"/>`;
+          opacity = "0.30",
+          color = tideColors.every(Boolean)
+            ? `rgb(${tideColors[0].map((value, channel) => Math.round(value + (tideColors[1][channel] - value) * movement)).join(" ")})`
+            : movement >= 0.5
+              ? "var(--good)"
+              : "var(--warn)";
+        return `<stop offset="${(((p.time - start) / (end - start)) * 100).toFixed(2)}%" stop-color="${color}" stop-opacity="${opacity}"/>`;
       }).join(""),
       events = active.tides.filter((p) => p.time >= start && p.time <= end);
-    return `<section class="card"><h2>24-hour tide elevation</h2><p class="small muted">NOAA 8726243 · Interpolation between its published highs/lows · Current timing unknown</p><svg class="chart" viewBox="0 0 780 210" role="img" aria-label="Predicted water elevation relative to MLLW. Green shading indicates faster predicted tidal height change, a possible favorable feeding-current window; it does not measure current. Not a water-depth chart."><defs><linearGradient id="tide-movement" x1="0" x2="1" y1="0" y2="0">${tideStops}</linearGradient></defs><rect x="45" y="20" width="690" height="145" fill="url(#tide-movement)"/><line x1="45" x2="735" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-dasharray="4 4"/><text x="3" y="${y(0) + 4}" class="chart-label">0 ft</text><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="3"/><line x1="${x(time)}" x2="${x(time)}" y1="20" y2="165" stroke="#d5932e" stroke-dasharray="4 4"/><text x="${x(time) + 5}" y="15" class="chart-label">Selected time</text>${events.map((p) => `<circle cx="${x(p.time)}" cy="${y(p.height)}" r="4" fill="var(--accent)"/><text x="${Math.max(70, Math.min(700, x(p.time)))}" y="${p.type === "H" ? y(p.height) - 12 : y(p.height) + 18}" text-anchor="middle" class="chart-label">${p.type} ${p.height.toFixed(1)} ft · ${format(p.time)}</text>`).join("")}${[0, 6, 12, 18, 24].map((h) => `<text x="${45 + (h / 24) * 690}" y="200" text-anchor="middle" class="chart-label">${format(start + h * C.HOUR)}</text>`).join("")}</svg><p class="small muted"><span class="tide-legend"><span aria-hidden="true"></span>More predicted tidal movement = potentially better feeding current; faint at high/low turns. This is a tide-height proxy, not measured current.</span></p><p class="small muted">${events.map((p) => `${p.type === "H" ? "High" : "Low"} ${p.height.toFixed(1)} ft at ${format(p.time)}`).join(" · ")}</p></section>`;
+    return `<section class="card"><h2>24-hour tide elevation</h2><p class="small muted">NOAA 8726243 · Interpolation between its published highs/lows · Current timing unknown</p><svg class="chart" viewBox="0 0 780 210" role="img" aria-label="Predicted water elevation relative to MLLW. Green shading indicates faster predicted tidal height change, a potentially better feeding-current window. Amber indicates slower movement near a turn. Shading is based on tide height, not measured current or a catch prediction."><defs><linearGradient id="tide-movement" x1="0" x2="1" y1="0" y2="0">${tideStops}</linearGradient></defs><rect x="45" y="20" width="690" height="145" fill="url(#tide-movement)"/><line x1="45" x2="735" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)" stroke-dasharray="4 4"/><text x="3" y="${y(0) + 4}" class="chart-label">0 ft</text><path d="${path}" fill="none" stroke="var(--accent)" stroke-width="3"/><line x1="${x(time)}" x2="${x(time)}" y1="20" y2="165" stroke="#d5932e" stroke-dasharray="4 4"/><text x="${x(time) + 5}" y="15" class="chart-label">Selected time</text>${events.map((p) => `<circle cx="${x(p.time)}" cy="${y(p.height)}" r="4" fill="var(--accent)"/><text x="${Math.max(70, Math.min(700, x(p.time)))}" y="${p.type === "H" ? y(p.height) - 12 : y(p.height) + 18}" text-anchor="middle" class="chart-label">${p.type} ${p.height.toFixed(1)} ft · ${format(p.time)}</text>`).join("")}${[0, 6, 12, 18, 24].map((h) => `<text x="${45 + (h / 24) * 690}" y="200" text-anchor="middle" class="chart-label">${format(start + h * C.HOUR)}</text>`).join("")}</svg><p class="small muted tide-legend"><span><i class="tide-swatch tide-swatch-slow" aria-hidden="true"></i>Amber · near slack / turn</span><span><i class="tide-swatch tide-swatch-moving" aria-hidden="true"></i>Green · faster movement, potentially more favorable</span></p><p class="small muted">This is a tide-height proxy, not measured current. Check actual conditions; it does not predict catches.</p><p class="small muted">${events.map((p) => `${p.type === "H" ? "High" : "Low"} ${p.height.toFixed(1)} ft at ${format(p.time)}`).join(" · ")}</p></section>`;
   }
   function sources(now) {
     return `<details class="card" id="sourceDetails"><summary>Sources, data health & how recommendations work</summary><div class="stack"><div class="source-list">${[

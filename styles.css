@@ -515,16 +515,22 @@ details > div {
 }
 .tide-legend {
   display: inline-flex;
-  align-items: flex-start;
-  gap: 7px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
 }
-.tide-legend > span {
-  flex: 0 0 14px;
+.tide-swatch {
+  display: inline-block;
+  width: 14px;
   height: 14px;
-  margin-top: 3px;
-  border: 1px solid color-mix(in srgb, var(--good) 35%, transparent);
+  margin: 0 5px -2px 0;
   border-radius: 4px;
-  background: color-mix(in srgb, var(--good) 18%, transparent);
+}
+.tide-swatch-slow {
+  background: color-mix(in srgb, var(--warn) 32%, transparent);
+}
+.tide-swatch-moving {
+  background: color-mix(in srgb, var(--good) 32%, transparent);
 }
 .manual-grid {
   display: grid;

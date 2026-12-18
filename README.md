@@ -1,6 +1,6 @@
 # AMI Fishing Advisor
 
-A static, catch-and-release trip comparison app for Anna Maria Island. No build, install, or API key is required. Open `index.html`, or serve the folder with `python3 -m http.server 8080`. `best-windows.html` searches complete sessions over the next 48 hours.
+A static, catch-and-release trip comparison app for Anna Maria Island. No build, install, or API key is required. Open `index.html`, or serve the folder with `python3 -m http.server 8080`. `best-windows.html` searches complete sessions over the next 48 hours. The third tab, `winter-tactics.html`, contains the winter presentation rules, first-choice/backup table, and location tactics. That guide is static, works offline, and makes no forecast requests.
 
 ## Travel assumptions
 

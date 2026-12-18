@@ -765,3 +765,147 @@ th {
     padding-top: 7px;
   }
 }
+
+/* Winter reference: comparison table on desktop, labeled cards on phones. */
+.tactics-guide h2 {
+  margin-top: 5px;
+}
+.rule-grid,
+.tactic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-top: 20px;
+}
+.winter-rule {
+  border-top: 4px solid var(--accent);
+}
+.presentation-order {
+  margin: 12px 0 0;
+  padding-left: 23px;
+}
+.presentation-order li {
+  padding: 3px 0 3px 5px;
+}
+.activity-rule {
+  border-radius: 12px;
+  padding: 18px;
+  background: var(--good-bg);
+  color: var(--good);
+}
+.activity-rule h3 {
+  margin: 7px 0 10px;
+}
+.structure-rule {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.tactics-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.tactics-index a {
+  font-size: 13px;
+  padding: 9px 12px;
+}
+.tactics-table {
+  table-layout: fixed;
+}
+.tactics-table th,
+.tactics-table td {
+  vertical-align: top;
+  padding: 13px 10px;
+  overflow-wrap: anywhere;
+}
+.tactics-table th[scope="row"] {
+  color: var(--text);
+  font-weight: 650;
+}
+.location-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.location-heading > a {
+  font-size: 13px;
+}
+.tactic-block {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.tactic-block p {
+  margin-top: 10px;
+}
+.tactic-block ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+.tactic-block li {
+  margin-top: 5px;
+}
+.target-line {
+  color: var(--muted);
+  font-size: 13px;
+}
+.tactics-guide section[id] {
+  scroll-margin-top: 18px;
+}
+@media (max-width: 580px) {
+  header nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+  header nav a {
+    text-align: center;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .rule-grid,
+  .tactic-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .tactics-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tactics-table tbody {
+    display: grid;
+    gap: 10px;
+  }
+  .tactics-table tr {
+    display: block;
+    background: var(--soft);
+    border-radius: 12px;
+    padding: 13px;
+  }
+  .tactics-table th[scope="row"] {
+    display: block;
+    padding: 0 0 7px;
+    border: 0;
+    font-size: 14px;
+  }
+  .tactics-table td {
+    display: block;
+    padding: 5px 0;
+    border: 0;
+  }
+  .tactics-table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+}

@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b3445" />
+    <title>Winter Tactics · AMI Fishing Advisor</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="fishing-core.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body data-page="tactics">
+    <header id="appHeader"></header>
+    <main id="app" class="tactics-guide">
+      <div class="page-intro">
+        <div>
+          <div class="eyebrow muted">Your winter field guide</div>
+          <h1 style="margin-top: 6px">What should we throw?</h1>
+          <p>
+            Start with what you see: water, structure, bait, and feeding
+            activity. Any species, always catch &amp; release.
+          </p>
+        </div>
+        <span class="pill">Winter tactics</span>
+      </div>
+
+      <section class="card winter-rule" aria-labelledby="winter-rule-title">
+        <div class="eyebrow muted">General winter rule</div>
+        <h2 id="winter-rule-title">Quiet water? Start with shrimp.</h2>
+        <div class="rule-grid">
+          <div>
+            <h3>Cold water, nothing chasing bait</h3>
+            <ol
+              class="presentation-order"
+              aria-label="Presentation preference in cold, quiet water"
+            >
+              <li><strong>Shrimp</strong></li>
+              <li>PrawnStarZ</li>
+              <li>Slow Goofy jig</li>
+              <li>Casting metal jigs</li>
+            </ol>
+          </div>
+          <div class="activity-rule">
+            <div class="eyebrow">Watch for activity</div>
+            <h3>Casting metals move straight to the top.</h3>
+            <p>
+              If you see diving birds, baitfish, ladyfish, jacks, or obvious
+              surface feeding, switch to casting metal jigs.
+            </p>
+          </div>
+        </div>
+        <p class="structure-rule">
+          <strong>Sheepshead around hard structure:</strong> use real shrimp
+          rather than spending much time trying to make artificials work.
+        </p>
+      </section>
+
+      <nav class="tactics-index" aria-label="Winter guide sections">
+        <a class="button" href="#quick-choice">Quick choice</a>
+        <a class="button" href="#dock-piers">Dock &amp; piers</a>
+        <a class="button" href="#cortez">Cortez Beach</a>
+        <a class="button" href="#longboat">Longboat Pass</a>
+        <a class="button" href="#palma-sola">Palma Sola</a>
+      </nav>
+
+      <section
+        id="quick-choice"
+        class="card"
+        aria-labelledby="quick-choice-title"
+      >
+        <div class="section-top">
+          <div class="eyebrow muted">Match the presentation to the water</div>
+          <h2 id="quick-choice-title">First choice &amp; backup</h2>
+        </div>
+        <table class="tactics-table" role="table">
+          <caption class="live-region">
+            Presentations by observed fishing conditions
+          </caption>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">Observed conditions</th>
+              <th scope="col" role="columnheader">First presentation</th>
+              <th scope="col" role="columnheader">Backup</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr role="row">
+              <th scope="row" role="rowheader">Vertical pilings or groins</th>
+              <td role="cell" data-label="First presentation">
+                Shrimp knocker rig
+              </td>
+              <td role="cell" data-label="Backup">
+                Split shot or fiddler crab
+              </td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Sandy surf troughs</th>
+              <td role="cell" data-label="First presentation">
+                Goofy jig tipped with shrimp
+              </td>
+              <td role="cell" data-label="Backup">Plain shrimp jig head</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Passive surf fishing</th>
+              <td role="cell" data-label="First presentation">
+                High-low shrimp/Fishbites rig
+              </td>
+              <td role="cell" data-label="Backup">Fishfinder rig</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">
+                Birds diving or surface feeding
+              </th>
+              <td role="cell" data-label="First presentation">
+                7–28 g casting metal
+              </td>
+              <td role="cell" data-label="Backup">MinnowZ</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Mixed sand and grass</th>
+              <td role="cell" data-label="First presentation">
+                MinnowZ or PrawnStarZ
+              </td>
+              <td role="cell" data-label="Backup">MirrOdine</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Thick grass</th>
+              <td role="cell" data-label="First presentation">
+                Live shrimp under popping cork
+              </td>
+              <td role="cell" data-label="Backup">Weedless paddletail</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Deep dock channel edge</th>
+              <td role="cell" data-label="First presentation">
+                Carolina rig with whole shrimp
+              </td>
+              <td role="cell" data-label="Backup">Slowly hopped PrawnStarZ</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Illuminated water at night</th>
+              <td role="cell" data-label="First presentation">
+                3″ MinnowZ or PrawnStarZ
+              </td>
+              <td role="cell" data-label="Backup">MirrOdine 14MR/17MR</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">Small fish stealing bait</th>
+              <td role="cell" data-label="First presentation">
+                Fiddler crab for sheepshead
+              </td>
+              <td role="cell" data-label="Backup">Micro-fishing</td>
+            </tr>
+            <tr role="row">
+              <th scope="row" role="rowheader">
+                Difficult cold-front conditions
+              </th>
+              <td role="cell" data-label="First presentation">
+                Fresh shrimp, slowly fished near deeper structure
+              </td>
+              <td role="cell" data-label="Backup">Shrimp-tipped jig head</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section
+        id="dock-piers"
+        class="card location-guide"
+        aria-labelledby="dock-piers-title"
+      >
+        <div class="location-heading">
+          <div>
+            <div class="eyebrow muted">01 · Structure fishing</div>
+            <h2 id="dock-piers-title">
+              Private rental dock, Cortez piers &amp; public piers
+            </h2>
+          </div>
+          <span class="pill">Walkable options</span>
+        </div>
+        <div class="tactic-grid">
+          <article class="tactic-block">
+            <h3>Daytime · beside the pilings</h3>
+            <p>
+              Live shrimp, crustacean bits, or Fishbites are the primary winter
+              pier presentations.
+            </p>
+            <p>
+              <strong>Best setup:</strong> a #1 octopus/live-bait hook with half
+              a shrimp, on the lightest knocker or split-shot rig that keeps the
+              bait beside the pilings.
+            </p>
+            <ul>
+              <li>
+                Keep the hook point exposed rather than buried inside the
+                shrimp.
+              </li>
+              <li>
+                Use roughly 15–20 lb fluorocarbon around heavily encrusted
+                pilings.
+              </li>
+            </ul>
+            <p class="target-line">
+              <strong>Targets:</strong> sheepshead, black drum, redfish, and
+              mangrove snapper.
+            </p>
+          </article>
+          <article class="tactic-block">
+            <h3>Night / deeper canal water</h3>
+            <p>
+              Use a 1/4- or 3/8-oz Carolina or knocker rig, a #1 or 1/0 circle
+              hook, and a whole live shrimp.
+            </p>
+            <ul>
+              <li><strong>1/4 oz:</strong> normal casting.</li>
+              <li><strong>3/8 oz:</strong> short, controlled casts or lobs.</li>
+            </ul>
+            <p class="target-line">
+              <strong>Targets:</strong> black drum, redfish, and other cruising
+              bottom fish.
+            </p>
+          </article>
+          <article class="tactic-block">
+            <h3>Artificial option · PrawnStarZ</h3>
+            <p>
+              Cast across the dock shadow line or canal drop-off, let it reach
+              the bottom, then work it back with tiny hops and long pauses.
+            </p>
+          </article>
+          <article class="tactic-block">
+            <h3>Just after a cold front</h3>
+            <p>
+              The bay dock and piers may be good first choices when their water
+              is protected. Protected water often fishes better than the exposed
+              Gulf; check the actual wind exposure.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section
+        id="cortez"
+        class="card location-guide"
+        aria-labelledby="cortez-title"
+      >
+        <div class="location-heading">
+          <div>
+            <div class="eyebrow muted">02 · About a 5-minute walk</div>
+            <h2 id="cortez-title">Cortez Beach &amp; groins</h2>
+          </div>
+          <a
+            href="https://smifclub.com/cortez-beach-piers/"
+            target="_blank"
+            rel="noopener"
+            >Location guide ↗</a
+          >
+        </div>
+        <div class="tactic-grid">
+          <article class="tactic-block">
+            <h3>Open water from the ends</h3>
+            <p>
+              Use 1/2-oz casting metal jigs. Cast toward open water or along
+              current seams.
+            </p>
+            <p>
+              Retrieve with moderate sweeps/twitches and flutter pauses. Slow it
+              down substantially after a cold front.
+            </p>
+            <p class="target-line">
+              <strong>Targets:</strong> ladyfish, jacks, trout, and occasional
+              mackerel or bluefish.
+            </p>
+          </article>
+          <article class="tactic-block">
+            <h3>Groin vertical sides</h3>
+            <p>
+              Use the same shrimp presentations and targets as the
+              <a href="#dock-piers">dock and pier tactics</a>.
+            </p>
+            <p>
+              Fish from permitted positions and follow the marked fishing
+              boundaries.
+            </p>
+          </article>
+          <article class="tactic-block">
+            <h3>Open beach troughs · soak bait</h3>
+            <p>
+              On the heavy rod, soak a high-low rig with a 3-oz pyramid or 2-oz
+              Sputnik weight, tipped with shrimp or Fishbites.
+            </p>
+            <p class="target-line">
+              <strong>Targets:</strong> pompano, whiting, and ladyfish.
+            </p>
+          </article>
+          <article class="tactic-block">
+            <h3>Open beach troughs · work a jig</h3>
+            <p>
+              Cast a 3/8-oz Goofy/Wobbler jig tipped with shrimp or Fishbites.
+            </p>
+            <p>
+              Cast diagonally through the trough. Work near the bottom with
+              short hops and pauses.
+            </p>
+            <p class="target-line">
+              <strong>Targets:</strong> pompano, whiting, and ladyfish.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section
+        id="longboat"
+        class="card location-guide"
+        aria-labelledby="longboat-title"
+      >
+        <div class="location-heading">
+          <div>
+            <div class="eyebrow muted">03 · About a 5-minute drive</div>
+            <h2 id="longboat-title">Longboat Pass / Beer Can Island</h2>
+          </div>
+          <a
+            href="https://smifclub.com/longboat-pass-beercan-island/"
+            target="_blank"
+            rel="noopener"
+            >Location guide ↗</a
+          >
+        </div>
+        <div class="tactic-grid">
+          <article class="tactic-block">
+            <h3>Shoreline beside the north rocks</h3>
+            <p>
+              From accessible shoreline, use a whole live shrimp with a small
+              split shot when the current is manageable.
+            </p>
+            <ul>
+              <li>#1 or 1/0 circle hook.</li>
+              <li>Whole live shrimp.</li>
+              <li>Small split shot 8–12 inches above the hook.</li>
+            </ul>
+            <p>
+              Cast parallel to the rocks and allow the shrimp to drift along
+              current seams and eddies.
+            </p>
+            <p>
+              Avoid dragging heavy bottom sinkers over the rocks; they snag
+              easily.
+            </p>
+          </article>
+          <article class="tactic-block">
+            <h3>Pass beach / channel edge · light current</h3>
+            <p>
+              During slack or light current, use a 1/4–3/8 oz Carolina rig, a #1
+              or 1/0 circle hook, and shrimp, optionally tipped with Fishbites.
+            </p>
+            <p>
+              Once current becomes too strong for that rig, switch to
+              artificials rather than adding excessive weight.
+            </p>
+          </article>
+          <article class="tactic-block">
+            <h3>Pass beach / channel edge · artificials</h3>
+            <ul>
+              <li>
+                <strong>1/2-oz Kastmaster:</strong> cover water for ladyfish,
+                jacks, trout, and possibly bluefish or mackerel.
+              </li>
+              <li>
+                <strong>3/8-oz Goofy jig:</strong> fish closer to the bottom for
+                pompano and whiting.
+              </li>
+            </ul>
+            <p>
+              If neither a 3/8-oz bait rig nor a 1/2-oz lure can be controlled,
+              wait for the current to ease or move.
+            </p>
+          </article>
+          <article class="tactic-block">
+            <h3>Bridge pilings / foundations</h3>
+            <p>
+              Use the same presentations and targets as the
+              <a href="#dock-piers">dock and pier tactics</a>.
+            </p>
+          </article>
+          <article class="tactic-block">
+            <h3>Grass flats north of the ramp</h3>
+            <ul>
+              <li>
+                <strong>MirrOdine 17MR:</strong> primary winter trout lure.
+                Twitch gently over potholes and pause for 5–10 seconds.
+              </li>
+              <li>
+                <strong>3″ PrawnStarZ or MinnowZ:</strong> a slower, subtler
+                alternative after a cold front.
+              </li>
+              <li><strong>Gold Silver Minnow spoon.</strong></li>
+            </ul>
+            <p class="target-line">
+              <strong>Targets:</strong> trout, redfish, and occasional ladyfish
+              or snook.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section
+        id="palma-sola"
+        class="card location-guide"
+        aria-labelledby="palma-sola-title"
+      >
+        <div class="location-heading">
+          <div>
+            <div class="eyebrow muted">04 · Optional · 12–15-minute drive</div>
+            <h2 id="palma-sola-title">Palma Sola Causeway</h2>
+          </div>
+          <span class="pill">Higher traffic potential</span>
+        </div>
+        <div class="tactic-grid">
+          <article class="tactic-block">
+            <h3>A protected-water fallback</h3>
+            <p>
+              Consider Palma Sola when the Gulf is rough, muddy, or heavily
+              wind-blown. Look for the protected side of the wind.
+            </p>
+            <p>
+              Fish during the warmest late-morning/afternoon period, preferably
+              with moving water.
+            </p>
+          </article>
+          <article class="tactic-block">
+            <h3>Start with a MirrOdine 17MR</h3>
+            <p>
+              Work the MirrOlure MirrOdine 17MR slowly over grass and through
+              white-sand potholes, with long pauses. Also bring live shrimp.
+            </p>
+            <p class="target-line">
+              <strong>Primary target:</strong> trout.
+              <strong>Secondary:</strong> redfish.
+            </p>
+          </article>
+        </div>
+        <p class="structure-rule">
+          If the cold front is severe, the rental canal/dock may be an even
+          better first choice.
+        </p>
+      </section>
+      <p class="footer-note">
+        Your winter presentation reference. The linked club pages provide
+        location context. Use accessible, permitted positions and check posted
+        restrictions.
+      </p>
+    </main>
+    <noscript
+      ><p class="notice">
+        The winter guide is readable without JavaScript.
+        <a href="index.html">Choose a trip</a> ·
+        <a href="best-windows.html">Best windows</a>
+      </p></noscript
+    >
+  </body>
+</html>

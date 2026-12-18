@@ -1,4 +1,4 @@
-/* Browser integration, source health, and both pages. No generated baseline is used as live data. */
+/* Shared navigation and theme, forecast integration, and assessment pages. */
 (() => {
   "use strict";
   const C = window.FishingCore,
@@ -111,8 +111,8 @@
   }
   function header() {
     $("appHeader").innerHTML =
-      `<div class="inner"><div class="row between header-main"><div><a class="brand" href="${href("index.html")}">AMI Fishing Advisor <span aria-hidden="true">↗</span></a><p class="subtitle">Anna Maria Island · Anything that bites · Catch & release</p></div><div class="row header-actions"><span class="sync-label" id="syncLabel">${escape(statusLabel())}</span><button id="refresh" ${loading ? "disabled" : ""}>${loading ? "Updating…" : "↻ Refresh"}</button><button id="theme" aria-label="Toggle dark mode" aria-pressed="${document.documentElement.classList.contains("dark")}">${document.documentElement.classList.contains("dark") ? "☀ Day" : "☾ Night"}</button></div></div><nav aria-label="Main navigation"><a href="${href("index.html")}" ${page === "advisor" ? 'aria-current="page"' : ""}>Choose a trip</a><a href="${href("best-windows.html")}" ${page === "windows" ? 'aria-current="page"' : ""}>Best windows <span aria-hidden="true">↗</span></a></nav></div>`;
-    $("refresh").onclick = () => refresh();
+      `<div class="inner"><div class="row between header-main"><div><a class="brand" href="${href("index.html")}">AMI Fishing Advisor <span aria-hidden="true">↗</span></a><p class="subtitle">Anna Maria Island · Anything that bites · Catch & release</p></div><div class="row header-actions">${page !== "tactics" ? `<span class="sync-label" id="syncLabel">${escape(statusLabel())}</span><button id="refresh" ${loading ? "disabled" : ""}>${loading ? "Updating…" : "↻ Refresh"}</button>` : ""}<button id="theme" aria-label="Toggle dark mode" aria-pressed="${document.documentElement.classList.contains("dark")}">${document.documentElement.classList.contains("dark") ? "☀ Day" : "☾ Night"}</button></div></div><nav aria-label="Main navigation"><a href="${href("index.html")}" ${page === "advisor" ? 'aria-current="page"' : ""}>Choose a trip</a><a href="${href("best-windows.html")}" ${page === "windows" ? 'aria-current="page"' : ""}>Best windows</a><a href="${href("winter-tactics.html")}" ${page === "tactics" ? 'aria-current="page"' : ""}>Winter tactics</a></nav></div>`;
+    if ($("refresh")) $("refresh").onclick = () => refresh();
     $("theme").onclick = () => {
       document.documentElement.classList.toggle("dark");
       write(
@@ -279,6 +279,11 @@
     return `<article class="card window-card"><div><div class="eyebrow muted">#${i + 1} · ${format(t.start, true)} – ${format(t.end)}</div><h3>${escape(t.spot.name)}</h3><p class="muted">${escape(C.travelLabel(t.spot))} · ${escape(t.spot.habitat)}</p><p style="margin-top:9px">${escape(reason(t))}</p>${t.warnings.length ? `<p class="small muted" style="margin-top:10px">Check: ${escape(t.warnings.slice(0, 2).join(" "))}</p>` : ""}</div><div class="aside"><span class="pill ${tone(t.status)}">${t.status} · ${t.confidence}</span><a class="button" href="${href("index.html", { depart: t.start, spot: t.spot.id })}">View this location ↗</a></div></article>`;
   }
   function render() {
+    // The reference guide is static and remains readable without forecast feeds.
+    if (page === "tactics") {
+      header();
+      return;
+    }
     const focusedId = document.activeElement?.id,
       openIds = [...document.querySelectorAll("details[open][id]")].map(
         (e) => e.id,
@@ -656,6 +661,7 @@
       : !!savedTheme,
   );
   render();
+  if (page === "tactics") return;
   if (!data.fetchedAt) refresh();
   setInterval(() => {
     if (

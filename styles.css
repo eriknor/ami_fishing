@@ -456,6 +456,17 @@ details > div {
   font-size: 13px;
   color: var(--muted);
 }
+.spot-tradeoffs {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--soft);
+  font-size: 13px;
+}
+.spot-tradeoffs p {
+  margin: 0;
+}
 .spot .detail {
   font-size: 13px;
   border-top: 1px solid var(--line);
